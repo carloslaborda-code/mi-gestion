@@ -10,6 +10,8 @@ import {
   FileDown,
   Lock,
   Plus,
+  Receipt,
+  Repeat,
   RotateCcw,
   Save,
   Send,
@@ -22,6 +24,11 @@ import { parseNumero } from "../../lib/numeracion";
 import { ESTADOS_CLIENTE, etiqueta, type EstadoPresupuesto, type TipoCobro } from "../../types";
 import { faltanParaDocumentos, leerEmisor, type DatosEmisor } from "../ajustes/datos";
 import { listarClientes } from "../clientes/api";
+import { vinculosPresupuesto } from "../facturas/api";
+import { FacturaFormModal } from "../facturas/components/FacturaFormModal";
+import { RecurrenteFormModal } from "../facturas/components/RecurrenteFormModal";
+import { facturaDePresupuesto, recurrenteDePresupuesto } from "../facturas/logic";
+import type { FacturaDatos, RecurrenteDatos } from "../facturas/types";
 import type { Cliente } from "../clientes/types";
 import {
   borrarPresupuesto,
@@ -78,6 +85,9 @@ export function EditorPresupuestoPage() {
   const [borrable, setBorrable] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [noEncontrado, setNoEncontrado] = useState(false);
+  const [vinculos, setVinculos] = useState<Awaited<ReturnType<typeof vinculosPresupuesto>>>({ facturas: [], recurrentes: [] });
+  const [convertir, setConvertir] = useState<FacturaDatos | null>(null);
+  const [crearCuota, setCrearCuota] = useState<RecurrenteDatos | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -93,6 +103,7 @@ export function EditorPresupuestoPage() {
         }
         setPresupuesto(r.presupuesto);
         setBorrable(await sePuedeBorrar(r.presupuesto.numero));
+        setVinculos(await vinculosPresupuesto(r.presupuesto.id));
         setF({
           cliente_id: r.presupuesto.cliente_id,
           fecha: r.presupuesto.fecha,
@@ -557,12 +568,58 @@ export function EditorPresupuestoPage() {
                     Volver a borrador
                   </Button>
                 )}
-                {estado === "aceptado" && (
+                {estado === "aceptado" && presupuesto && datos && (
                   <>
-                    <p className="text-xs text-zinc-500">Convertir en factura y crear la cuota mensual llegará en la fase 5.</p>
-                    <Button variante="fantasma" tamano="sm" icono={RotateCcw} onClick={() => cambiarEstado("enviado")}>
-                      Deshacer aceptación
-                    </Button>
+                    {totales.hayUnico &&
+                      (vinculos.facturas.length ? (
+                        vinculos.facturas.map((fa) => (
+                          <Link
+                            key={fa.id}
+                            to={`/facturas?factura=${fa.id}`}
+                            className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm hover:text-marca-600 dark:bg-zinc-800/60"
+                          >
+                            <Receipt className="h-4 w-4" />
+                            Factura {fa.numero ?? "(borrador)"}
+                          </Link>
+                        ))
+                      ) : (
+                        <Button
+                          variante="primario"
+                          icono={Receipt}
+                          onClick={() => setConvertir(facturaDePresupuesto(presupuesto, datos.lineas, hoyISO()))}
+                        >
+                          Convertir en factura
+                        </Button>
+                      ))}
+                    {totales.hayMensual &&
+                      (vinculos.recurrentes.length ? (
+                        vinculos.recurrentes.map((r) => (
+                          <Link
+                            key={r.id}
+                            to="/facturas?ver=cuotas"
+                            className="flex items-center gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm hover:text-marca-600 dark:bg-zinc-800/60"
+                          >
+                            <Repeat className="h-4 w-4 shrink-0" />
+                            <span className="truncate">
+                              Cuota: {r.concepto}
+                              {!r.activo && " (de baja)"}
+                            </span>
+                          </Link>
+                        ))
+                      ) : (
+                        <Button
+                          variante={totales.hayUnico && !vinculos.facturas.length ? "secundario" : "primario"}
+                          icono={Repeat}
+                          onClick={() => setCrearCuota(recurrenteDePresupuesto(presupuesto, datos.lineas, hoyISO()))}
+                        >
+                          Crear recurrente
+                        </Button>
+                      ))}
+                    {!vinculos.facturas.length && !vinculos.recurrentes.length && (
+                      <Button variante="fantasma" tamano="sm" icono={RotateCcw} onClick={() => cambiarEstado("enviado")}>
+                        Deshacer aceptación
+                      </Button>
+                    )}
                   </>
                 )}
               </div>
@@ -571,12 +628,36 @@ export function EditorPresupuestoPage() {
                   ? "Al marcarlo como enviado, el cliente pasa a «Presupuesto enviado»."
                   : estado === "enviado" || estado === "caducado"
                     ? "Si lo acepta, el cliente pasa a «Ganado»."
-                    : ""}
+                    : estado === "aceptado"
+                      ? "La factura recoge las líneas de pago único; la cuota, las mensuales (sin IVA, al mes)."
+                      : ""}
               </p>
             </Card>
           )}
         </aside>
       </div>
+
+      <FacturaFormModal
+        abierto={convertir !== null}
+        inicial={convertir ?? undefined}
+        clientes={clientes}
+        titulo={presupuesto ? `Convertir ${presupuesto.numero} en factura` : undefined}
+        onCerrar={() => setConvertir(null)}
+        onGuardado={(r) => {
+          avisar(r.numero ? `Factura ${r.numero} creada` : "Borrador de factura creado");
+          cargar();
+        }}
+      />
+      <RecurrenteFormModal
+        abierto={crearCuota !== null}
+        inicial={crearCuota ?? undefined}
+        clientes={clientes}
+        onCerrar={() => setCrearCuota(null)}
+        onGuardado={() => {
+          avisar("Cuota recurrente creada");
+          cargar();
+        }}
+      />
     </>
   );
 }

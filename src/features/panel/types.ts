@@ -31,7 +31,7 @@ export interface PresupuestoPanel {
 
 export interface FacturaPanel {
   id: number;
-  numero: string;
+  numero: string | null; // null en borradores
   cliente_id: number;
   cliente_nombre: string;
   fecha: string;

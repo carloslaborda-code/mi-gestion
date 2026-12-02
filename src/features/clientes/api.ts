@@ -195,7 +195,7 @@ export async function borrarInteraccion(id: number): Promise<void> {
 
 export interface Vinculados {
   presupuestos: { id: number; numero: string; fecha: string; estado: string }[];
-  facturas: { id: number; numero: string; fecha: string; total_cent: number; estado: string }[];
+  facturas: { id: number; numero: string | null; fecha: string; total_cent: number; estado: string }[];
   tareas: { id: number; titulo: string; estado: string; fecha_limite: string | null }[];
 }
 

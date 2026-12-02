@@ -8,6 +8,8 @@ import { datosPanel } from "./api";
 import { accionesPendientes, calcularEmbudo, calcularIndicadores, cobrosPendientes, periodos, revisionSemanal, tareasDeHoy } from "./logic";
 import type { DatosPanel } from "./types";
 import { EmbudoCard } from "./components/EmbudoCard";
+import { GraficaFacturacion } from "./components/GraficaFacturacion";
+import { serieMensual } from "../facturas/logic";
 import { Indicadores } from "./components/Indicadores";
 import { AccionesLista, CobrosLista, TareasLista } from "./components/Listas";
 import { ObjetivosModal } from "./components/ObjetivosModal";
@@ -80,6 +82,7 @@ export function PanelPage() {
       ) : (
         <div className="space-y-6">
           <Indicadores indicadores={calculos.indicadores} />
+          {datos && <GraficaFacturacion serie={serieMensual(datos.facturas, datos.recurrentes, hoy)} />}
           <div className="grid gap-6 xl:grid-cols-5">
             <div className="xl:col-span-3">
               <EmbudoCard embudo={calculos.embudo} />

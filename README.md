@@ -10,12 +10,12 @@ App de escritorio local (Windows) para autónomos y pequeños negocios: clientes
 | --- | --- | --- |
 | Clientes (CRM) | ✅ | Embudo en Kanban (arrastrar tarjetas) y tabla con filtros y orden; ficha con interacciones, próxima acción, WhatsApp y llamada; plantillas de mensaje; importar y exportar CSV; archivar. |
 | Tareas | ✅ | Proyectos con color; tareas por mes, Kanban (arrastrar y reordenar) y vista «Hoy / Esta semana» que junta tareas con fecha y próximas acciones de clientes. |
-| Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. La gráfica de facturación y MRR llega con Facturas. |
+| Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. Gráfica de facturación y MRR de los últimos 12 meses, con vista de tabla. |
 | Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos y logo. |
-| Facturas | 🔜 | Registro interno de facturas, recurrentes y cobros. |
+| Facturas | ✅ | Registro interno (no es un programa de facturación: ver aviso Verifactu en la app). Convertir un presupuesto aceptado en factura y crear su cuota recurrente; cuotas mensuales con aviso de las que toca cobrar y borrador en un clic; numeración F-aaaa-nnn al emitir; pendiente, vencida (a 30 días) y cobrada. |
 | Ajustes y copias | 🟡 | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF) ya funciona. Copias de seguridad, en la fase 6. |
 
-**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos) · `Ctrl+S` guarda el presupuesto abierto.
+**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas) · `Ctrl+S` guarda el presupuesto abierto.
 
 ### Importar clientes desde CSV
 
@@ -29,9 +29,11 @@ Si guardas un archivo `.json` en la carpeta `privado/` (no se sube a Git), la ap
 
 Igual que el plan: un `.json` en `privado/` con una lista `servicios` aparece en **Presupuestos → Catálogo** como «Cargar …». Cada servicio lleva `nombre`, `precio` (en euros, sin IVA), `tipo` (`unico` o `mensual`) y, si quieres, `descripcion`. Ejemplo en [ejemplos/catalogo-ejemplo.json](ejemplos/catalogo-ejemplo.json). Los servicios con el mismo nombre se actualizan; el resto se añade.
 
-### Numeración de presupuestos
+### Numeración de presupuestos y facturas
 
 Cada presupuesto recibe el siguiente número de su año al guardarlo por primera vez (`P-2027-001`, `P-2027-002`…). Para que no queden huecos, solo se puede borrar el último del año; los demás se marcan como rechazados. La fecha de un presupuesto no puede cambiar de año.
+
+Las facturas siguen la misma regla con la serie `F-2027-001`, pero el número se asigna al **emitirlas**: los borradores (por ejemplo, los que genera una cuota mensual) no gastan número y se pueden borrar sin dejar huecos.
 
 Las plantillas de mensaje admiten las variables `{negocio}`, `{problema}`, `{contacto}`, `{zona}` y `{mi_nombre}`.
 

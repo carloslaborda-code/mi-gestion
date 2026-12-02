@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleCheck, CornerDownLeft, FileText, FolderKanban, Search, UserRound, type LucideIcon } from "lucide-react";
+import { CircleCheck, CornerDownLeft, FileText, Receipt, FolderKanban, Search, UserRound, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SECCIONES } from "./layout/Sidebar";
 import { listarClientes } from "../features/clientes/api";
@@ -14,6 +14,8 @@ import { listarProyectos, listarTareas } from "../features/tareas/api";
 import type { ProyectoConCuentas, Tarea } from "../features/tareas/types";
 import { listarPresupuestos } from "../features/presupuestos/api";
 import { ESTADOS_PRESUPUESTO, type PresupuestoListado } from "../features/presupuestos/types";
+import { listarFacturas } from "../features/facturas/api";
+import { ESTADOS_FACTURA, type FacturaListado } from "../features/facturas/types";
 
 interface Resultado {
   clave: string;
@@ -32,6 +34,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
   const [tareas, setTareas] = useState<Tarea[]>([]);
   const [proyectos, setProyectos] = useState<ProyectoConCuentas[]>([]);
   const [presupuestos, setPresupuestos] = useState<PresupuestoListado[]>([]);
+  const [facturas, setFacturas] = useState<FacturaListado[]>([]);
   const [activo, setActivo] = useState(0);
   const lista = useRef<HTMLUListElement>(null);
 
@@ -43,6 +46,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
     listarTareas().then(setTareas).catch(() => setTareas([]));
     listarProyectos().then(setProyectos).catch(() => setProyectos([]));
     listarPresupuestos().then(setPresupuestos).catch(() => setPresupuestos([]));
+    listarFacturas().then(setFacturas).catch(() => setFacturas([]));
   }, [abierto]);
 
   const resultados = useMemo<Resultado[]>(() => {
@@ -119,8 +123,21 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             ir: `/presupuestos/${p.id}`,
           }))
       : [];
-    return [...cli, ...pre, ...tar, ...pro, ...secciones];
-  }, [texto, clientes, tareas, proyectos, presupuestos]);
+    const fac = t
+      ? facturas
+          .filter((f) => coincide(`${f.numero ?? "borrador"} ${f.cliente_nombre} ${f.concepto ?? ""}`))
+          .slice(0, 6)
+          .map((f) => ({
+            clave: `f${f.id}`,
+            grupo: "Facturas",
+            titulo: `${f.numero ?? "Borrador"} · ${f.cliente_nombre}`,
+            detalle: [formatFecha(f.fecha), etiqueta(ESTADOS_FACTURA, f.estado)].join(" · "),
+            icono: Receipt,
+            ir: `/facturas?factura=${f.id}`,
+          }))
+      : [];
+    return [...cli, ...pre, ...fac, ...tar, ...pro, ...secciones];
+  }, [texto, clientes, tareas, proyectos, presupuestos, facturas]);
 
   useEffect(() => setActivo(0), [texto]);
   useEffect(() => {
@@ -170,7 +187,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={tecla}
-            placeholder="Buscar clientes, presupuestos, tareas, proyectos o ir a una sección…"
+            placeholder="Buscar clientes, presupuestos, facturas, tareas, proyectos o ir a una sección…"
             className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-zinc-400"
           />
           <kbd className="rounded border border-zinc-300 px-1.5 text-[10px] text-zinc-500 dark:border-zinc-700">Esc</kbd>

@@ -265,6 +265,7 @@ export function FichaClientePage() {
             <VinculadosCards
               v={vinculados}
               onNuevoPresupuesto={() => navigate(`/presupuestos/nuevo?cliente=${cliente.id}`)}
+              onNuevaFactura={() => navigate(`/facturas?nueva=1&cliente=${cliente.id}`)}
               onNuevaTarea={() =>
                 listarProyectos()
                   .then(setProyectos)
@@ -412,10 +413,12 @@ function VinculadosCards({
   v,
   onNuevaTarea,
   onNuevoPresupuesto,
+  onNuevaFactura,
 }: {
   v: Vinculados;
   onNuevaTarea: () => void;
   onNuevoPresupuesto: () => void;
+  onNuevaFactura: () => void;
 }) {
   const bloques = useMemo(
     () => [
@@ -434,10 +437,13 @@ function VinculadosCards({
       },
       {
         titulo: "Facturas",
-        vacio: "Sin facturas (fase 5).",
+        vacio: "Sin facturas.",
+        nueva: onNuevaFactura,
+        etiquetaNueva: "Nueva factura para este cliente",
         filas: v.facturas.map((f) => ({
           id: f.id,
-          a: f.numero,
+          a: f.numero ?? "Borrador",
+          enlace: `/facturas?factura=${f.id}`,
           b: `${formatFecha(f.fecha)} · ${formatEuros(f.total_cent)}`,
           c: ETIQUETA_ESTADO_DOC[f.estado],
         })),
@@ -456,7 +462,7 @@ function VinculadosCards({
         })),
       },
     ],
-    [v, onNuevaTarea, onNuevoPresupuesto],
+    [v, onNuevaTarea, onNuevoPresupuesto, onNuevaFactura],
   );
 
   return (

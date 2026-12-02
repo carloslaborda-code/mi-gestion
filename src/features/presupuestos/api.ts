@@ -188,10 +188,19 @@ export async function borrarPresupuesto(id: number): Promise<void> {
       "Solo se puede borrar el último presupuesto del año, para que la numeración no tenga huecos. Márcalo como rechazado.",
     );
   }
+  if (await tieneDerivados(id)) throw new Error("Este presupuesto tiene facturas o cuotas asociadas.");
   const db = await getDb();
-  const facturas = await db.select<{ n: number }[]>("SELECT COUNT(*) AS n FROM facturas WHERE presupuesto_id = $1", [id]);
-  if (facturas[0].n > 0) throw new Error("Este presupuesto tiene facturas asociadas.");
   await db.execute("DELETE FROM presupuestos WHERE id = $1", [id]);
+}
+
+/** ¿Tiene facturas o cuotas recurrentes creadas a partir de él? */
+export async function tieneDerivados(id: number): Promise<boolean> {
+  const db = await getDb();
+  const [r] = await db.select<{ n: number }[]>(
+    `SELECT (SELECT COUNT(*) FROM facturas WHERE presupuesto_id = $1) + (SELECT COUNT(*) FROM recurrentes WHERE presupuesto_id = $1) AS n`,
+    [id],
+  );
+  return r.n > 0;
 }
 
 /** Copia un presupuesto como borrador nuevo, con fecha de hoy. */
@@ -227,6 +236,9 @@ export async function cambiarEstadoPresupuesto(id: number, estado: EstadoPresupu
   const actual = await obtenerPresupuesto(id);
   if (!actual) throw new Error("El presupuesto no existe.");
   const p = actual.presupuesto;
+  if (p.estado === "aceptado" && estado !== "aceptado" && (await tieneDerivados(id))) {
+    throw new Error("Ya tiene facturas o cuotas creadas: no se puede deshacer la aceptación.");
+  }
   if (estado === "enviado" && !p.enviado_en) {
     await db.execute("UPDATE presupuestos SET estado = $1, enviado_en = $2 WHERE id = $3", [estado, fechaHoraLocal(), id]);
   } else {
