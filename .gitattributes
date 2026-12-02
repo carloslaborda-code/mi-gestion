@@ -1,0 +1,7 @@
+# Saltos de línea LF en todo el repo. Crítico para src-tauri/migrations:
+# las migraciones se incrustan byte a byte y SQLite guarda su checksum;
+# si Git las convirtiera a CRLF, la app rechazaría la base de datos existente.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
