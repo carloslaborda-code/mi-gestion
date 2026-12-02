@@ -73,7 +73,7 @@ export type TareaDatos = Pick<
   "proyecto_id" | "cliente_id" | "titulo" | "descripcion" | "mes" | "fecha_limite" | "prioridad" | "estado"
 >;
 
-/** Formato del archivo de plan (privado/plan-negocio.json). */
+/** Formato del archivo de plan (Importar plan…, ver ejemplos/plan-ejemplo.json). */
 export interface PlanArchivo {
   proyecto: { nombre: string; color?: string };
   tareas: { mes: string; titulo: string; prioridad?: Prioridad; descripcion?: string }[];

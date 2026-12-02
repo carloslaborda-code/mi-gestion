@@ -7,9 +7,9 @@ import { mesDe } from "../../lib/fechas";
 import { hoyISO } from "../../lib/format";
 import type { EstadoTarea } from "../../types";
 import { actualizarProximaAccion, listarClientes } from "../clientes/api";
-import { accionesClientes, aplicarOrden, cambiarEstadoTarea, cargarPlan, listarProyectos, listarTareas } from "./api";
+import { accionesClientes, aplicarOrden, cambiarEstadoTarea, listarProyectos, listarTareas } from "./api";
+import { importarPlan } from "./importarPlan";
 import { moverTarea, type AccionCliente } from "./logic";
-import { PLANES_LOCALES } from "./planesLocales";
 import type { ProyectoConCuentas, Tarea, TareaDatos } from "./types";
 import { ProyectosModal } from "./components/ProyectosModal";
 import { TareaFormModal } from "./components/TareaFormModal";
@@ -130,15 +130,11 @@ export function TareasPage() {
     }
   };
 
-  const planPendiente = PLANES_LOCALES.find(
-    (p) => p.plan && !proyectos.some((x) => x.nombre.toLowerCase() === p.plan!.proyecto.nombre.toLowerCase()),
-  )?.plan;
-
-  const cargarPlanPendiente = async () => {
-    if (!planPendiente) return;
+  const importar = async () => {
     try {
-      await cargarPlan(planPendiente);
-      avisar(`«${planPendiente.proyecto.nombre}» cargado con ${planPendiente.tareas.length} tareas`);
+      const plan = await importarPlan();
+      if (!plan) return;
+      avisar(`«${plan.proyecto.nombre}» importado con ${plan.tareas.length} tareas`);
       cargar();
     } catch (e) {
       avisar(mensajeError(e), "error");
@@ -169,14 +165,13 @@ export function TareasPage() {
           <FolderKanban className="h-10 w-10 text-zinc-400" />
           <p className="font-medium">Aún no tienes proyectos</p>
           <p className="max-w-md text-sm text-zinc-500">
-            Las tareas se organizan en proyectos: tu plan de negocio, cada encargo de un cliente, una campaña…
+            Las tareas se organizan en proyectos: tu plan de negocio, cada encargo de un cliente, una campaña… Si ya tienes tu plan
+            en un archivo JSON, impórtalo con todas sus tareas.
           </p>
           <div className="mt-2 flex gap-2">
-            {planPendiente && (
-              <Button icono={Upload} onClick={cargarPlanPendiente}>
-                Cargar «{planPendiente.proyecto.nombre}» ({planPendiente.tareas.length} tareas)
-              </Button>
-            )}
+            <Button icono={Upload} onClick={importar}>
+              Importar plan…
+            </Button>
             <Button variante="primario" icono={Plus} onClick={() => nueva()}>
               Nueva tarea
             </Button>

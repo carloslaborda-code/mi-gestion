@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Package, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { Button, Card, mensajeError, useAviso, useConfirmar } from "../../../components/ui";
+import { abrirJson } from "../../../lib/abrirJson";
 import { formatEuros } from "../../../lib/format";
 import { borrarServicio, cargarCatalogo } from "../api";
-import { CATALOGOS_LOCALES } from "../catalogoLocal";
+import { validarCatalogo } from "../logic";
 import type { Servicio } from "../types";
 import { TipoBadge } from "./comun";
 import { ServicioFormModal } from "./ServicioFormModal";
@@ -13,23 +14,27 @@ export function CatalogoServicios({ servicios, onCambio }: { servicios: Servicio
   const confirmar = useConfirmar();
   const [form, setForm] = useState<{ servicio?: Servicio } | null>(null);
 
-  const catalogo = CATALOGOS_LOCALES.find((c) => c.servicios);
-  const errorCatalogo = CATALOGOS_LOCALES.find((c) => c.error);
-
-  const cargar = async () => {
-    if (!catalogo?.servicios) return;
-    if (
-      servicios.length > 0 &&
-      !(await confirmar({
-        titulo: "Cargar catálogo",
-        mensaje: `Se añadirán los servicios de «${catalogo.archivo}» y se actualizarán los que tengan el mismo nombre. Los demás no se tocan.`,
-        confirmar: "Cargar",
-      }))
-    )
-      return;
+  const importar = async () => {
     try {
-      const r = await cargarCatalogo(catalogo.servicios);
-      avisar(`Catálogo cargado: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
+      const json = await abrirJson("Importar catálogo de servicios");
+      if (!json) return;
+      let lista;
+      try {
+        lista = validarCatalogo(json.datos);
+      } catch (e) {
+        throw new Error(`«${json.archivo}» no es un catálogo válido: ${mensajeError(e)}`);
+      }
+      if (
+        servicios.length > 0 &&
+        !(await confirmar({
+          titulo: "Importar catálogo",
+          mensaje: `Se añadirán los ${lista.length} servicios de «${json.archivo}» y se actualizarán los que tengan el mismo nombre. Los demás no se tocan.`,
+          confirmar: "Importar",
+        }))
+      )
+        return;
+      const r = await cargarCatalogo(lista);
+      avisar(`Catálogo importado: ${r.nuevos} nuevos, ${r.actualizados} actualizados`);
       onCambio();
     } catch (e) {
       avisar(mensajeError(e), "error");
@@ -57,29 +62,22 @@ export function CatalogoServicios({ servicios, onCambio }: { servicios: Servicio
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-zinc-500 dark:text-zinc-400">Precios sin IVA. Al añadirlos a un presupuesto puedes cambiarlos.</p>
         <div className="flex gap-2">
-          {catalogo && (
-            <Button icono={Upload} onClick={cargar}>
-              Cargar «{catalogo.archivo}»
-            </Button>
-          )}
+          <Button icono={Upload} onClick={importar} title="Archivo .json con una lista de servicios">
+            Importar catálogo…
+          </Button>
           <Button variante="primario" icono={Plus} onClick={() => setForm({})}>
             Nuevo servicio
           </Button>
         </div>
       </div>
-      {errorCatalogo && (
-        <p className="mb-4 text-sm text-red-600 dark:text-red-400">
-          No se pudo leer «{errorCatalogo.archivo}»: {errorCatalogo.error}
-        </p>
-      )}
 
       {servicios.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 py-14 text-center">
           <Package className="h-10 w-10 text-zinc-400" />
           <p className="font-medium">Tu catálogo está vacío</p>
           <p className="max-w-md text-sm text-zinc-500">
-            Añade los servicios que vendes con su precio para montar presupuestos en segundos.
-            {!catalogo && " También puedes poner un catalogo.json en la carpeta privado/ (mira ejemplos/catalogo-ejemplo.json)."}
+            Añade los servicios que vendes con su precio para montar presupuestos en segundos, o impórtalos todos de una vez
+            desde un archivo JSON.
           </p>
         </Card>
       ) : (

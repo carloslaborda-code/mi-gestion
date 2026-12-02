@@ -2,8 +2,9 @@
 name = "mi-gestion"
 version = "1.0.0"
 description = "Mi Gestión: CRM, tareas, presupuestos y facturas"
-authors = ["Carlos"]
+authors = ["Carlos Laborda"]
 license = "MIT"
+repository = "https://github.com/carloslaborda-code/mi-gestion"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

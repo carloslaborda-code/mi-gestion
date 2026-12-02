@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Check, Plus, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { Check, Plus, Trash2, Upload } from "lucide-react";
 import { Button, Field, Input, Modal, Select, mensajeError, useAviso, useConfirmar } from "../../../components/ui";
-import { borrarProyecto, cargarPlan, guardarProyecto } from "../api";
-import { PLANES_LOCALES } from "../planesLocales";
+import { borrarProyecto, guardarProyecto } from "../api";
+import { importarPlan } from "../importarPlan";
 import { COLORES_PROYECTO, ESTADOS_PROYECTO, type ProyectoConCuentas, type ProyectoDatos } from "../types";
 
 type Edicion = ProyectoDatos & { id?: number };
@@ -79,50 +79,19 @@ export function ProyectosModal({
     }
   };
 
-  const cargar = async (i: number) => {
-    const plan = PLANES_LOCALES[i].plan;
-    if (!plan) return;
+  const importar = async () => {
     try {
-      await cargarPlan(plan);
-      avisar(`«${plan.proyecto.nombre}» cargado con ${plan.tareas.length} tareas`);
+      const plan = await importarPlan();
+      if (!plan) return;
+      avisar(`«${plan.proyecto.nombre}» importado con ${plan.tareas.length} tareas`);
       onCambio();
     } catch (e) {
       avisar(mensajeError(e), "error");
     }
   };
 
-  const nombres = new Set(proyectos.map((p) => p.nombre.toLowerCase()));
-
   return (
     <Modal abierto={abierto} onCerrar={onCerrar} titulo="Proyectos" ancho="lg">
-      {PLANES_LOCALES.length > 0 && (
-        <div className="mb-4 space-y-2">
-          {PLANES_LOCALES.map((pl, i) =>
-            pl.error ? (
-              <p key={pl.archivo} className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                privado/{pl.archivo} no es válido: {pl.error}
-              </p>
-            ) : (
-              pl.plan &&
-              !nombres.has(pl.plan.proyecto.nombre.toLowerCase()) && (
-                <div
-                  key={pl.archivo}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-marca-200 bg-marca-50 p-3 text-sm dark:border-marca-500/30 dark:bg-marca-500/10"
-                >
-                  <span>
-                    Tienes un plan listo para cargar: <strong>{pl.plan.proyecto.nombre}</strong> ({pl.plan.tareas.length} tareas)
-                  </span>
-                  <Button variante="primario" tamano="sm" icono={Upload} onClick={() => cargar(i)}>
-                    Cargar plan
-                  </Button>
-                </div>
-              )
-            ),
-          )}
-        </div>
-      )}
-
       <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
         {proyectos.map((p) => (
           <li key={p.id} className="group flex items-center gap-3 py-2">
@@ -215,9 +184,14 @@ export function ProyectosModal({
           </div>
         </div>
       ) : (
-        <Button className="mt-3" variante="fantasma" icono={Plus} onClick={nuevo}>
-          Nuevo proyecto
-        </Button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variante="fantasma" icono={Plus} onClick={nuevo}>
+            Nuevo proyecto
+          </Button>
+          <Button variante="fantasma" icono={Upload} onClick={importar} title="Archivo .json con un proyecto y sus tareas por mes">
+            Importar plan…
+          </Button>
+        </div>
       )}
     </Modal>
   );

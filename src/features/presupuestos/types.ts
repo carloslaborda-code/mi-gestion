@@ -71,7 +71,7 @@ export interface PresupuestoListado extends Presupuesto {
   total_mensual_cent: number;
 }
 
-/** Formato del archivo de catálogo (privado/catalogo.json). Precio en euros. */
+/** Formato del archivo de catálogo (Importar catálogo…, ver ejemplos/catalogo-ejemplo.json). Precio en euros. */
 export interface CatalogoArchivo {
   servicios: { nombre: string; descripcion?: string; precio: number; tipo: TipoCobro }[];
 }

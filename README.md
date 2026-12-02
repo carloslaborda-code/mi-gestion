@@ -38,13 +38,15 @@
 
 Columnas `nombre, teléfono, zona, web, problema` (en ese orden si el archivo no tiene cabecera). También reconoce `sector`, `email`, `contacto` e `instagram`. Acepta separador `,` o `;` y archivos guardados con Excel (Windows-1252) o en UTF-8. Detecta posibles duplicados por nombre o teléfono antes de importar. Hay un archivo de prueba en [ejemplos/clientes-ejemplo.csv](ejemplos/clientes-ejemplo.csv).
 
-### Cargar un plan de tareas desde JSON
+### Importar un plan de tareas desde JSON
 
-Si guardas un archivo `.json` en la carpeta `privado/` (no se sube a Git), la app ofrece cargarlo como proyecto con sus tareas desde **Tareas → Proyectos**. Sirve para tener tu plan de negocio en la app sin publicarlo. El formato está en [ejemplos/plan-ejemplo.json](ejemplos/plan-ejemplo.json): `proyecto.nombre`, y una lista de `tareas` con `mes` (`aaaa-mm`), `titulo` y, opcionalmente, `prioridad` (`alta`, `media`, `baja`) y `descripcion`. Después de añadir el archivo, reinicia `npm run tauri dev`.
+En **Tareas → Proyectos → Importar plan…** eliges un archivo `.json` y se crea un proyecto con todas sus tareas. Sirve para pasar tu plan de negocio a la app de una vez. El formato está en [ejemplos/plan-ejemplo.json](ejemplos/plan-ejemplo.json): `proyecto.nombre` (y, si quieres, `proyecto.color`), y una lista de `tareas` con `mes` (`aaaa-mm`), `titulo` y, opcionalmente, `prioridad` (`alta`, `media`, `baja`) y `descripcion`. Si ya existe un proyecto con ese nombre, no se importa.
 
-### Cargar tu catálogo de servicios
+### Importar tu catálogo de servicios
 
-Igual que el plan: un `.json` en `privado/` con una lista `servicios` aparece en **Presupuestos → Catálogo** como «Cargar …». Cada servicio lleva `nombre`, `precio` (en euros, sin IVA), `tipo` (`unico` o `mensual`) y, si quieres, `descripcion`. Ejemplo en [ejemplos/catalogo-ejemplo.json](ejemplos/catalogo-ejemplo.json). Los servicios con el mismo nombre se actualizan; el resto se añade.
+En **Presupuestos → Catálogo → Importar catálogo…** eliges un `.json` con una lista `servicios`. Cada servicio lleva `nombre`, `precio` (en euros, sin IVA), `tipo` (`unico` o `mensual`) y, si quieres, `descripcion`. Ejemplo en [ejemplos/catalogo-ejemplo.json](ejemplos/catalogo-ejemplo.json). Los servicios con el mismo nombre se actualizan; el resto se añade.
+
+> Si desarrollas la app, guarda tus archivos personales en la carpeta `privado/`: está en `.gitignore` y no se sube a Git. La app solo lee los archivos que eliges al importar; nunca los incluye al compilar.
 
 ### Numeración de presupuestos y facturas
 
@@ -63,7 +65,7 @@ Descarga el instalador de la [última versión](https://github.com/carloslaborda
 
 Para actualizar, instala la versión nueva encima de la anterior.
 
-Windows puede avisar de que el instalador «no es de un editor conocido» porque no está firmado: pulsa **Más información → Ejecutar de todas formas**. Tus datos no se borran al actualizar ni al desinstalar la app (están en `%APPDATA%\com.carlos.migestion`).
+Windows puede avisar de que el instalador «no es de un editor conocido» porque no está firmado: pulsa **Más información → Ejecutar de todas formas**. Tus datos están en `%APPDATA%\com.carlos.migestion`. No se borran al actualizar ni al desinstalar la app, salvo que al desinstalar marques la casilla para borrar los datos de la aplicación.
 
 ## Instalación para desarrollo en Windows
 

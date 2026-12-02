@@ -77,7 +77,8 @@ describe("api de clientes (SQLite real en memoria)", () => {
     expect(todas.map((p) => p.texto)).toEqual(["Cambiada", "Hola {negocio}"]);
     await api.borrarPlantilla(inicial.id);
     expect(await api.listarPlantillas()).toHaveLength(1);
-    expect(await api.miNombre()).toBeTypeOf("string");
+    // Una instalación nueva no trae nombre: se rellena en Ajustes.
+    expect(await api.miNombre()).toBeNull();
   });
 
   it("devuelve lo vinculado al cliente", async () => {

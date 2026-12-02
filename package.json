@@ -2,6 +2,9 @@
   "name": "mi-gestion",
   "private": true,
   "version": "1.0.0",
+  "description": "App de escritorio para autónomos: clientes, tareas, presupuestos y facturas.",
+  "author": "Carlos Laborda",
+  "repository": "github:carloslaborda-code/mi-gestion",
   "type": "module",
   "scripts": {
     "dev": "vite",
