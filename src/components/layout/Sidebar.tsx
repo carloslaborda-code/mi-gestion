@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTema, type Tema } from "../../lib/theme";
+import logo from "../../../src-tauri/icons/128x128@2x.png";
 
 interface Seccion {
   ruta: string;
@@ -41,9 +42,7 @@ export function Sidebar({ onBuscar }: { onBuscar: () => void }) {
   return (
     <aside className="flex w-56 shrink-0 flex-col border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex items-center gap-2 px-5 py-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-marca-600 text-sm font-bold text-white">
-          MG
-        </div>
+        <img src={logo} alt="" className="h-8 w-8" />
         <span className="text-base font-semibold">Mi Gestión</span>
       </div>
 

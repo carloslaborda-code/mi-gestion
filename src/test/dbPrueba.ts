@@ -12,8 +12,15 @@ const CARPETA = join(process.cwd(), "src-tauri", "migrations");
 export function crearDbPrueba() {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON");
+  // Igual que sqlx: registra cada migración aplicada.
+  db.exec(
+    "CREATE TABLE _sqlx_migrations (version INTEGER PRIMARY KEY, description TEXT NOT NULL, " +
+      "installed_on TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, success INTEGER NOT NULL)",
+  );
   for (const f of readdirSync(CARPETA).filter((n) => n.endsWith(".sql")).sort()) {
     db.exec(readFileSync(join(CARPETA, f), "utf8"));
+    const [, version, descripcion] = /^(\d+)_(.+)\.sql$/.exec(f) ?? [];
+    db.prepare("INSERT INTO _sqlx_migrations (version, description, success) VALUES (?, ?, 1)").run(Number(version), descripcion);
   }
   // El plugin usa $1, $2…; en SQLite equivalen a ?1, ?2… posicionales.
   const sql = (q: string) => q.replace(/\$(\d+)/g, "?$1");

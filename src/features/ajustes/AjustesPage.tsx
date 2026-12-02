@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { CircleCheck, CircleX, Database, Palette } from "lucide-react";
-import { Card, EnConstruccion, PageHeader } from "../../components/ui";
+import { Card, PageHeader } from "../../components/ui";
 import { estadoBaseDatos, type EstadoBaseDatos } from "../../lib/db";
 import { formatFecha } from "../../lib/format";
 import { useTema, type Tema } from "../../lib/theme";
 import { TusDatosCard } from "./TusDatosCard";
+import { CopiasCard } from "./CopiasCard";
+import { ObjetivosCard } from "./ObjetivosCard";
 
 const OPCIONES_TEMA: { valor: Tema; nombre: string }[] = [
   { valor: "claro", nombre: "Claro" },
@@ -29,6 +31,8 @@ export function AjustesPage() {
 
       <div className="grid gap-6 md:grid-cols-2">
         <TusDatosCard />
+        <CopiasCard />
+        <ObjetivosCard />
         <Card>
           <h2 className="mb-4 flex items-center gap-2 font-semibold">
             <Palette className="h-4 w-4" /> Apariencia
@@ -87,12 +91,6 @@ export function AjustesPage() {
         </Card>
       </div>
 
-      <div className="mt-6">
-        <EnConstruccion
-          fase={6}
-          texto="Copias de seguridad (JSON y copia diaria del SQLite), exportar e importar datos. Los objetivos se editan desde el Panel."
-        />
-      </div>
     </>
   );
 }

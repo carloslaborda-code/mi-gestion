@@ -13,7 +13,7 @@ App de escritorio local (Windows) para autónomos y pequeños negocios: clientes
 | Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. Gráfica de facturación y MRR de los últimos 12 meses, con vista de tabla. |
 | Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos y logo. |
 | Facturas | ✅ | Registro interno (no es un programa de facturación: ver aviso Verifactu en la app). Convertir un presupuesto aceptado en factura y crear su cuota recurrente; cuotas mensuales con aviso de las que toca cobrar y borrador en un clic; numeración F-aaaa-nnn al emitir; pendiente, vencida (a 30 días) y cobrada. |
-| Ajustes y copias | 🟡 | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF) ya funciona. Copias de seguridad, en la fase 6. |
+| Ajustes y copias | ✅ | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF), objetivos del panel, copia diaria automática del SQLite en la carpeta que elijas (por ejemplo, OneDrive) y exportar/importar todo en JSON. |
 
 **Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas) · `Ctrl+S` guarda el presupuesto abierto.
 
@@ -37,7 +37,16 @@ Las facturas siguen la misma regla con la serie `F-2027-001`, pero el número se
 
 Las plantillas de mensaje admiten las variables `{negocio}`, `{problema}`, `{contacto}`, `{zona}` y `{mi_nombre}`.
 
-## Instalación en Windows
+## Instalar la app (usuarios)
+
+Abre uno de los instaladores:
+
+- `Mi Gestion_1.0.0_x64-setup.exe`: se instala solo para tu usuario, sin pedir permisos de administrador. Es la opción recomendada.
+- `Mi Gestion_1.0.0_x64_es-ES.msi`: instalador clásico de Windows (pide permisos de administrador).
+
+Windows puede avisar de que el instalador «no es de un editor conocido» porque no está firmado: pulsa **Más información → Ejecutar de todas formas**. Tus datos no se borran al actualizar ni al desinstalar la app (están en `%APPDATA%\com.carlos.migestion`).
+
+## Instalación para desarrollo en Windows
 
 Guía oficial de requisitos de Tauri: <https://tauri.app/start/prerequisites/>
 
@@ -69,13 +78,24 @@ Comprueba que todo está bien con `node -v`, `cargo --version` y `npx tauri info
 | `npm run test:watch` | Tests en modo vigilancia. |
 | `npm run typecheck` | Comprueba los tipos de la app y de los tests. |
 | `npm run build` | Comprueba tipos y compila el frontend. |
-| `npm run tauri build` | Genera el instalador `.msi`/`.exe` (fase 6). |
+| `npm run tauri build` | Genera los instaladores en `src-tauri/target/release/bundle/` (`msi/` y `nsis/`). La primera vez descarga WiX y NSIS y tarda varios minutos. |
+| `cd src-tauri; cargo test` | Tests de los comandos Rust (copias de seguridad). |
 
 ## Datos
 
 - La base de datos es un archivo SQLite en `%APPDATA%\com.carlos.migestion\mi-gestion.db`. La ruta exacta se ve en **Ajustes → Base de datos**.
 - Los importes se guardan en **céntimos** (enteros) y las fechas en formato ISO (`aaaa-mm-dd`). En pantalla se muestran como `1.234,56 €` y `dd/mm/aaaa`.
 - **Migraciones**: están en [src-tauri/migrations/](src-tauri/migrations/) y se registran en [src-tauri/src/lib.rs](src-tauri/src/lib.rs). Se aplican solas al arrancar. Para cambiar el esquema, crea `000N_descripcion.sql` y añádelo a la lista con la versión siguiente. **Nunca edites una migración ya aplicada.**
+
+## Copias de seguridad
+
+En **Ajustes → Copias de seguridad**:
+
+- **Copia diaria automática**: elige una carpeta (mejor dentro de OneDrive u otra nube). Cada día, al abrir la app, se guarda `mi-gestion-aaaa-mm-dd.db` (una copia coherente aunque la app esté abierta) y se conservan las 30 más recientes.
+- **Exportar todo**: un JSON con todos los datos, legible y útil para pasarlos a otro ordenador.
+- **Importar**: sustituye todos los datos por los del JSON en una sola transacción (si algo falla, no cambia nada). Antes guarda una copia de los datos actuales en `%APPDATA%\com.carlos.migestion\copias\`.
+
+**Restaurar una copia diaria (.db)**: cierra la app, renombra `mi-gestion.db` (en `%APPDATA%\com.carlos.migestion`) por si acaso, copia ahí la copia elegida con el nombre `mi-gestion.db` y vuelve a abrir la app.
 
 ## Estructura
 

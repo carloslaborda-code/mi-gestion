@@ -4,9 +4,28 @@ import { Sidebar } from "./Sidebar";
 import { BuscadorGlobal } from "../BuscadorGlobal";
 import { hayModalAbierto } from "../ui/Modal";
 import { emitirNuevo } from "../../lib/atajos";
+import { useAviso } from "../ui";
+import { copiaDiariaSiToca } from "../../features/ajustes/respaldoApi";
+
+const UNA_HORA = 60 * 60 * 1000;
 
 export function Layout() {
   const [buscador, setBuscador] = useState(false);
+  const avisar = useAviso();
+
+  // Copia diaria: al abrir la app y, si se queda abierta, cada hora (por si cambia el día).
+  useEffect(() => {
+    let avisado = false;
+    const comprobar = () =>
+      copiaDiariaSiToca().catch((e) => {
+        if (avisado) return;
+        avisado = true;
+        avisar(`No se pudo hacer la copia diaria: ${e instanceof Error ? e.message : String(e)}. Revísalo en Ajustes.`, "error");
+      });
+    comprobar();
+    const t = window.setInterval(comprobar, UNA_HORA);
+    return () => window.clearInterval(t);
+  }, [avisar]);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {

@@ -1,3 +1,5 @@
+mod respaldo;
+
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 /// URL de la base de datos. El plugin la resuelve dentro de la carpeta de
@@ -54,6 +56,10 @@ pub fn run() {
                 .add_migrations(DB_URL, migraciones())
                 .build(),
         )
+        .invoke_handler(tauri::generate_handler![respaldo::copiar_base_datos,
+            respaldo::importar_respaldo,
+            respaldo::limpiar_copias,
+        ])
         .run(tauri::generate_context!())
         .expect("error al arrancar Mi Gestión");
 }
