@@ -1,6 +1,23 @@
-# Mi Gestión
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="Mi Gestión" width="128" height="128">
+</p>
 
-App de escritorio local (Windows) para autónomos y pequeños negocios: clientes (CRM), tareas, presupuestos, registro interno de facturas y panel de números. Funciona sin internet y sin servidor.
+<h1 align="center">Mi Gestión</h1>
+
+<p align="center">
+  App de escritorio para autónomos y pequeños negocios: clientes, tareas, presupuestos, facturas y números del mes.<br>
+  Todo en tu ordenador, sin internet, sin cuentas y sin cuotas.
+</p>
+
+<p align="center">
+  <a href="https://github.com/carloslaborda-code/mi-gestion/releases/latest"><strong>⬇ Descargar para Windows</strong></a>
+  ·
+  <a href="#instalar-la-app-usuarios">Cómo instalarla</a>
+  ·
+  <a href="LICENSE">Licencia MIT</a>
+</p>
+
+**Requisitos:** Windows 10 u 11 (64 bits). Tus datos se guardan en un archivo SQLite en tu equipo; nada sale de él salvo las copias que tú elijas.
 
 **Stack:** Tauri 2 · React 19 + TypeScript + Vite · Tailwind CSS 4 · SQLite (`tauri-plugin-sql`) · Vitest.
 
@@ -39,10 +56,12 @@ Las plantillas de mensaje admiten las variables `{negocio}`, `{problema}`, `{con
 
 ## Instalar la app (usuarios)
 
-Abre uno de los instaladores:
+Descarga el instalador de la [última versión](https://github.com/carloslaborda-code/mi-gestion/releases/latest) (sección **Assets**) y ábrelo:
 
-- `Mi Gestion_1.0.0_x64-setup.exe`: se instala solo para tu usuario, sin pedir permisos de administrador. Es la opción recomendada.
-- `Mi Gestion_1.0.0_x64_es-ES.msi`: instalador clásico de Windows (pide permisos de administrador).
+- `Mi.Gestion_<versión>_x64-setup.exe`: se instala solo para tu usuario, sin pedir permisos de administrador. Es la opción recomendada.
+- `Mi.Gestion_<versión>_x64_es-ES.msi`: instalador clásico de Windows (pide permisos de administrador).
+
+Para actualizar, instala la versión nueva encima de la anterior.
 
 Windows puede avisar de que el instalador «no es de un editor conocido» porque no está firmado: pulsa **Más información → Ejecutar de todas formas**. Tus datos no se borran al actualizar ni al desinstalar la app (están en `%APPDATA%\com.carlos.migestion`).
 
