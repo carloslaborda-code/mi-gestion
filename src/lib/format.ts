@@ -74,3 +74,27 @@ export function toISODate(fecha: Date): string {
 function pad(n: number): string {
   return n.toString().padStart(2, "0");
 }
+
+/** Hoy en "aaaa-mm-dd" (hora local). */
+export function hoyISO(): string {
+  return toISODate(new Date());
+}
+
+/** Fecha y hora local en "aaaa-mm-dd hh:mm" (formato de las interacciones). */
+export function fechaHoraLocal(fecha: Date = new Date()): string {
+  return `${toISODate(fecha)} ${pad(fecha.getHours())}:${pad(fecha.getMinutes())}`;
+}
+
+/** "2027-01-05 10:30" o "2027-01-05T10:30:00" → "05/01/2027 10:30". Sin hora, solo la fecha. */
+export function formatFechaHora(fecha: string | null | undefined): string {
+  if (!fecha) return "";
+  const hora = /[T ](\d{2}:\d{2})/.exec(fecha);
+  const dia = formatFecha(fecha);
+  return hora ? `${dia} ${hora[1]}` : dia;
+}
+
+/** Suma días a una fecha "aaaa-mm-dd". */
+export function sumarDias(fechaISO: string, dias: number): string {
+  const [a, m, d] = fechaISO.slice(0, 10).split("-").map(Number);
+  return toISODate(new Date(a, m - 1, d + dias));
+}

@@ -10,10 +10,12 @@
     "tauri": "tauri",
     "test": "node scripts/test.mjs run",
     "test:watch": "node scripts/test.mjs watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-sql": "^2.7.0",
     "lucide-react": "^1.86.0",

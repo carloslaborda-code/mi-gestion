@@ -9,18 +9,28 @@ const DB_URL: &str = "sqlite:mi-gestion.db";
 /// Para cambiar el esquema, añade un archivo nuevo en `migrations/` y una
 /// entrada aquí con la versión siguiente. No edites migraciones ya aplicadas.
 fn migraciones() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "esquema_inicial",
-        sql: include_str!("../migrations/0001_esquema_inicial.sql"),
-        kind: MigrationKind::Up,
-    }]
+    vec![
+        Migration {
+            version: 1,
+            description: "esquema_inicial",
+            sql: include_str!("../migrations/0001_esquema_inicial.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "clientes",
+            sql: include_str!("../migrations/0002_clientes.sql"),
+            kind: MigrationKind::Up,
+        },
+    ]
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations(DB_URL, migraciones())

@@ -6,6 +6,7 @@ import {
   Monitor,
   Moon,
   Receipt,
+  Search,
   Settings,
   Sun,
   Users,
@@ -34,7 +35,7 @@ const TEMAS: { valor: Tema; nombre: string; icono: LucideIcon }[] = [
   { valor: "sistema", nombre: "Sistema", icono: Monitor },
 ];
 
-export function Sidebar() {
+export function Sidebar({ onBuscar }: { onBuscar: () => void }) {
   const { tema, setTema } = useTema();
 
   return (
@@ -44,6 +45,18 @@ export function Sidebar() {
           MG
         </div>
         <span className="text-base font-semibold">Mi Gestión</span>
+      </div>
+
+      <div className="px-3 pb-3">
+        <button
+          type="button"
+          onClick={onBuscar}
+          className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-500 hover:border-zinc-300 hover:text-zinc-700 dark:border-zinc-700 dark:hover:border-zinc-600 dark:hover:text-zinc-300"
+        >
+          <Search className="h-4 w-4" />
+          <span className="flex-1 text-left">Buscar</span>
+          <kbd className="text-[10px]">Ctrl K</kbd>
+        </button>
       </div>
 
       <nav className="flex-1 space-y-1 px-3">

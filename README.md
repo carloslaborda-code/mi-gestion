@@ -4,6 +4,25 @@ App de escritorio local (Windows) para autónomos y pequeños negocios: clientes
 
 **Stack:** Tauri 2 · React 19 + TypeScript + Vite · Tailwind CSS 4 · SQLite (`tauri-plugin-sql`) · Vitest.
 
+## Funciones
+
+| Módulo | Estado | Qué hace |
+| --- | --- | --- |
+| Clientes (CRM) | ✅ | Embudo en Kanban (arrastrar tarjetas) y tabla con filtros y orden; ficha con interacciones, próxima acción, WhatsApp y llamada; plantillas de mensaje; importar y exportar CSV; archivar. |
+| Tareas | 🔜 | Proyectos y tareas por mes, Kanban y vista «Hoy / Esta semana». |
+| Panel | 🔜 | Indicadores semanales con objetivos, embudo y revisión del viernes. |
+| Presupuestos | 🔜 | Catálogo, editor con IVA y retención, numeración y PDF. |
+| Facturas | 🔜 | Registro interno de facturas, recurrentes y cobros. |
+| Ajustes y copias | 🔜 | Datos fiscales, objetivos y copias de seguridad. |
+
+**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (en Clientes, un cliente nuevo).
+
+### Importar clientes desde CSV
+
+Columnas `nombre, teléfono, zona, web, problema` (en ese orden si el archivo no tiene cabecera). También reconoce `sector`, `email`, `contacto` e `instagram`. Acepta separador `,` o `;` y archivos guardados con Excel (Windows-1252) o en UTF-8. Detecta posibles duplicados por nombre o teléfono antes de importar. Hay un archivo de prueba en [ejemplos/clientes-ejemplo.csv](ejemplos/clientes-ejemplo.csv).
+
+Las plantillas de mensaje admiten las variables `{negocio}`, `{problema}`, `{contacto}`, `{zona}` y `{mi_nombre}`.
+
 ## Instalación en Windows
 
 Guía oficial de requisitos de Tauri: <https://tauri.app/start/prerequisites/>
@@ -34,6 +53,7 @@ Comprueba que todo está bien con `node -v`, `cargo --version` y `npx tauri info
 | `npm run tauri dev` | Abre la app en modo desarrollo (recarga al guardar). La primera vez compila Rust y tarda unos minutos. |
 | `npm test` | Ejecuta los tests de la lógica (Vitest). |
 | `npm run test:watch` | Tests en modo vigilancia. |
+| `npm run typecheck` | Comprueba los tipos de la app y de los tests. |
 | `npm run build` | Comprueba tipos y compila el frontend. |
 | `npm run tauri build` | Genera el instalador `.msi`/`.exe` (fase 6). |
 
@@ -51,6 +71,7 @@ src/
   features/     un módulo por sección: panel, clientes, tareas, presupuestos, facturas, ajustes
   lib/          lógica sin UI: base de datos, formatos (€, fechas), tema
   types/        tipos y catálogos compartidos (estados, sectores, orígenes...)
+  test/         utilidades de test (SQLite en memoria con las migraciones reales)
 src-tauri/
   migrations/   SQL versionado
   src/lib.rs    arranque de Tauri y registro de migraciones

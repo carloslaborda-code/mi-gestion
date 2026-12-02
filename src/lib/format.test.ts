@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { eurosACentimos, formatEuros, formatFecha, parseEuros, parseFecha, toISODate } from "./format";
+import {
+  eurosACentimos,
+  fechaHoraLocal,
+  formatEuros,
+  formatFecha,
+  formatFechaHora,
+  parseEuros,
+  parseFecha,
+  sumarDias,
+  toISODate,
+} from "./format";
 
 describe("formatEuros", () => {
   it("agrupa miles con punto y usa coma decimal", () => {
@@ -56,5 +66,22 @@ describe("fechas", () => {
   });
   it("toISODate usa la hora local", () => {
     expect(toISODate(new Date(2027, 0, 1, 23, 30))).toBe("2027-01-01");
+  });
+});
+
+describe("fecha y hora", () => {
+  it("formatea fecha con hora", () => {
+    expect(formatFechaHora("2027-01-05 10:30")).toBe("05/01/2027 10:30");
+    expect(formatFechaHora("2027-01-05T09:05:00")).toBe("05/01/2027 09:05");
+    expect(formatFechaHora("2027-01-05")).toBe("05/01/2027");
+    expect(formatFechaHora(null)).toBe("");
+  });
+  it("genera la fecha y hora local", () => {
+    expect(fechaHoraLocal(new Date(2027, 0, 5, 9, 7))).toBe("2027-01-05 09:07");
+  });
+  it("suma días cruzando meses y años", () => {
+    expect(sumarDias("2027-01-30", 3)).toBe("2027-02-02");
+    expect(sumarDias("2026-12-31", 1)).toBe("2027-01-01");
+    expect(sumarDias("2027-03-01", -1)).toBe("2027-02-28");
   });
 });

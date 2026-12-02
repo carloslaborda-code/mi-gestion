@@ -41,3 +41,8 @@ export function EnConstruccion({ fase, texto }: { fase: number; texto: string })
     </Card>
   );
 }
+
+export { Button } from "./Button";
+export { Field, Input, Select, Textarea } from "./Field";
+export { Modal } from "./Modal";
+export { FeedbackProvider, mensajeError, useAviso, useConfirmar } from "./feedback";
