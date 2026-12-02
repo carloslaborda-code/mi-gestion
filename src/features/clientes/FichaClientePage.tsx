@@ -11,6 +11,7 @@ import {
   MessageSquareText,
   Pencil,
   Phone,
+  Plus,
   Trash2,
 } from "lucide-react";
 import { Button, Card, Input, Select, mensajeError, useAviso, useConfirmar } from "../../components/ui";
@@ -36,6 +37,9 @@ import { ClienteFormModal } from "./components/ClienteFormModal";
 import { EstadoBadge, ProximaAccion } from "./components/comun";
 import { Interacciones } from "./components/Interacciones";
 import { MensajeModal } from "./components/MensajeModal";
+import { listarProyectos } from "../tareas/api";
+import { TareaFormModal } from "../tareas/components/TareaFormModal";
+import type { Proyecto } from "../tareas/types";
 
 export function FichaClientePage() {
   const { id } = useParams();
@@ -48,6 +52,8 @@ export function FichaClientePage() {
   const [interacciones, setInteracciones] = useState<Interaccion[]>([]);
   const [vinculados, setVinculados] = useState<Vinculados | null>(null);
   const [zonas, setZonas] = useState<string[]>([]);
+  const [clientesLista, setClientesLista] = useState<{ id: number; nombre_negocio: string }[]>([]);
+  const [proyectos, setProyectos] = useState<Proyecto[] | null>(null);
   const [editar, setEditar] = useState(false);
   const [nuevo, setNuevo] = useState(false);
   const [mensaje, setMensaje] = useState(false);
@@ -73,7 +79,10 @@ export function FichaClientePage() {
   }, [cargar]);
   useEffect(() => {
     listarClientes()
-      .then((cs) => setZonas([...new Set(cs.map((c) => c.zona).filter((z): z is string => !!z))].sort()))
+      .then((cs) => {
+        setZonas([...new Set(cs.map((c) => c.zona).filter((z): z is string => !!z))].sort());
+        setClientesLista(cs.filter((c) => !c.archivado).map(({ id, nombre_negocio }) => ({ id, nombre_negocio })));
+      })
       .catch(() => {});
   }, []);
   useAtajoNuevo(() => setNuevo(true));
@@ -252,7 +261,16 @@ export function FichaClientePage() {
 
         <div className="space-y-6 lg:col-span-3">
           <Interacciones cliente={cliente} interacciones={interacciones} onCambio={cargar} />
-          {vinculados && <VinculadosCards v={vinculados} />}
+          {vinculados && (
+            <VinculadosCards
+              v={vinculados}
+              onNuevaTarea={() =>
+                listarProyectos()
+                  .then(setProyectos)
+                  .catch((e) => avisar(mensajeError(e), "error"))
+              }
+            />
+          )}
         </div>
       </div>
 
@@ -276,6 +294,17 @@ export function FichaClientePage() {
         }}
       />
       <MensajeModal cliente={mensaje ? cliente : null} onCerrar={() => setMensaje(false)} />
+      <TareaFormModal
+        abierto={proyectos !== null}
+        inicial={{ cliente_id: cliente.id }}
+        proyectos={proyectos ?? []}
+        clientes={clientesLista.some((c) => c.id === cliente.id) ? clientesLista : [...clientesLista, cliente]}
+        onCerrar={() => setProyectos(null)}
+        onGuardado={() => {
+          setProyectos(null);
+          cargar();
+        }}
+      />
       <CambioEstadoModal
         cliente={nuevoEstado ? cliente : null}
         nuevoEstado={nuevoEstado}
@@ -378,7 +407,7 @@ const ETIQUETA_ESTADO_DOC: Record<string, string> = {
   hecha: "Hecha",
 };
 
-function VinculadosCards({ v }: { v: Vinculados }) {
+function VinculadosCards({ v, onNuevaTarea }: { v: Vinculados; onNuevaTarea: () => void }) {
   const bloques = useMemo(
     () => [
       {
@@ -398,25 +427,51 @@ function VinculadosCards({ v }: { v: Vinculados }) {
       },
       {
         titulo: "Tareas",
-        vacio: "Sin tareas vinculadas (fase 2).",
-        filas: v.tareas.map((t) => ({ id: t.id, a: t.titulo, b: formatFecha(t.fecha_limite), c: ETIQUETA_ESTADO_DOC[t.estado] })),
+        vacio: "Sin tareas vinculadas.",
+        nueva: onNuevaTarea,
+        filas: v.tareas.map((t) => ({
+          id: t.id,
+          a: t.titulo,
+          b: formatFecha(t.fecha_limite),
+          c: ETIQUETA_ESTADO_DOC[t.estado],
+          enlace: `/tareas?tarea=${t.id}`,
+        })),
       },
     ],
-    [v],
+    [v, onNuevaTarea],
   );
 
   return (
     <div className="grid gap-6 md:grid-cols-3">
       {bloques.map((b) => (
         <Card key={b.titulo} className="!p-4">
-          <h2 className="mb-2 text-sm font-semibold">{b.titulo}</h2>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">{b.titulo}</h2>
+            {"nueva" in b && b.nueva && (
+              <button
+                type="button"
+                onClick={b.nueva}
+                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                aria-label={`Nueva tarea para este cliente`}
+                title="Nueva tarea para este cliente"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            )}
+          </div>
           {b.filas.length === 0 ? (
             <p className="text-xs text-zinc-500">{b.vacio}</p>
           ) : (
             <ul className="space-y-1.5 text-xs">
               {b.filas.map((f) => (
                 <li key={f.id} className="flex justify-between gap-2">
-                  <span className="truncate font-medium">{f.a}</span>
+                  {"enlace" in f && f.enlace ? (
+                    <Link to={f.enlace} className="truncate font-medium hover:text-marca-600 hover:underline">
+                      {f.a}
+                    </Link>
+                  ) : (
+                    <span className="truncate font-medium">{f.a}</span>
+                  )}
                   <span className="shrink-0 text-zinc-500">
                     {f.b} {f.c && `· ${f.c}`}
                   </span>

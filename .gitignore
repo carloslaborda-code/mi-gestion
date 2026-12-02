@@ -34,3 +34,6 @@ src-tauri/gen/schemas
 
 # Especificación privada (plan de negocio), solo en local
 SPEC.md
+
+# Datos personales que la app carga en local (plan de negocio...)
+privado/

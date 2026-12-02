@@ -9,17 +9,21 @@ App de escritorio local (Windows) para autónomos y pequeños negocios: clientes
 | Módulo | Estado | Qué hace |
 | --- | --- | --- |
 | Clientes (CRM) | ✅ | Embudo en Kanban (arrastrar tarjetas) y tabla con filtros y orden; ficha con interacciones, próxima acción, WhatsApp y llamada; plantillas de mensaje; importar y exportar CSV; archivar. |
-| Tareas | 🔜 | Proyectos y tareas por mes, Kanban y vista «Hoy / Esta semana». |
+| Tareas | ✅ | Proyectos con color; tareas por mes, Kanban (arrastrar y reordenar) y vista «Hoy / Esta semana» que junta tareas con fecha y próximas acciones de clientes. |
 | Panel | 🔜 | Indicadores semanales con objetivos, embudo y revisión del viernes. |
 | Presupuestos | 🔜 | Catálogo, editor con IVA y retención, numeración y PDF. |
 | Facturas | 🔜 | Registro interno de facturas, recurrentes y cobros. |
 | Ajustes y copias | 🔜 | Datos fiscales, objetivos y copias de seguridad. |
 
-**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (en Clientes, un cliente nuevo).
+**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas).
 
 ### Importar clientes desde CSV
 
 Columnas `nombre, teléfono, zona, web, problema` (en ese orden si el archivo no tiene cabecera). También reconoce `sector`, `email`, `contacto` e `instagram`. Acepta separador `,` o `;` y archivos guardados con Excel (Windows-1252) o en UTF-8. Detecta posibles duplicados por nombre o teléfono antes de importar. Hay un archivo de prueba en [ejemplos/clientes-ejemplo.csv](ejemplos/clientes-ejemplo.csv).
+
+### Cargar un plan de tareas desde JSON
+
+Si guardas un archivo `.json` en la carpeta `privado/` (no se sube a Git), la app ofrece cargarlo como proyecto con sus tareas desde **Tareas → Proyectos**. Sirve para tener tu plan de negocio en la app sin publicarlo. El formato está en [ejemplos/plan-ejemplo.json](ejemplos/plan-ejemplo.json): `proyecto.nombre`, y una lista de `tareas` con `mes` (`aaaa-mm`), `titulo` y, opcionalmente, `prioridad` (`alta`, `media`, `baja`) y `descripcion`. Después de añadir el archivo, reinicia `npm run tauri dev`.
 
 Las plantillas de mensaje admiten las variables `{negocio}`, `{problema}`, `{contacto}`, `{zona}` y `{mi_nombre}`.
 

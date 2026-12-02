@@ -1,0 +1,9 @@
+{
+  "proyecto": { "nombre": "Plan de ejemplo", "color": "#10b981" },
+  "tareas": [
+    { "mes": "2027-01", "titulo": "Preparar el portfolio", "prioridad": "alta" },
+    { "mes": "2027-01", "titulo": "Hacer una lista de 50 clientes potenciales" },
+    { "mes": "2027-02", "titulo": "Contactar con 10 clientes por semana", "descripcion": "Por WhatsApp o en persona" },
+    { "mes": "2027-03", "titulo": "Revisar precios", "prioridad": "baja" }
+  ]
+}

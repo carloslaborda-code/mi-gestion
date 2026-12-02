@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CornerDownLeft, Search, UserRound, type LucideIcon } from "lucide-react";
+import { CircleCheck, CornerDownLeft, FolderKanban, Search, UserRound, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SECCIONES } from "./layout/Sidebar";
 import { listarClientes } from "../features/clientes/api";
@@ -8,6 +8,10 @@ import { filtrarClientes } from "../features/clientes/logic";
 import { FILTROS_VACIOS, type Cliente } from "../features/clientes/types";
 import { ESTADOS_CLIENTE, etiqueta } from "../types";
 import { normalizarTexto } from "../lib/validacion";
+import { formatFecha } from "../lib/format";
+import { nombreMes } from "../lib/fechas";
+import { listarProyectos, listarTareas } from "../features/tareas/api";
+import type { ProyectoConCuentas, Tarea } from "../features/tareas/types";
 
 interface Resultado {
   clave: string;
@@ -23,6 +27,8 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
   const navigate = useNavigate();
   const [texto, setTexto] = useState("");
   const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [tareas, setTareas] = useState<Tarea[]>([]);
+  const [proyectos, setProyectos] = useState<ProyectoConCuentas[]>([]);
   const [activo, setActivo] = useState(0);
   const lista = useRef<HTMLUListElement>(null);
 
@@ -31,6 +37,8 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
     setTexto("");
     setActivo(0);
     listarClientes().then(setClientes).catch(() => setClientes([]));
+    listarTareas().then(setTareas).catch(() => setTareas([]));
+    listarProyectos().then(setProyectos).catch(() => setProyectos([]));
   }, [abierto]);
 
   const resultados = useMemo<Resultado[]>(() => {
@@ -56,8 +64,46 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             ir: `/clientes/${c.id}`,
           }))
       : [];
-    return [...cli, ...secciones];
-  }, [texto, clientes]);
+    const palabras = t.split(/s+/).filter(Boolean);
+    const coincide = (s: string) => {
+      const n = normalizarTexto(s);
+      return palabras.every((p) => n.includes(p));
+    };
+    const tar = t
+      ? tareas
+          .filter((x) => coincide(x.titulo))
+          .sort((a, b) => Number(a.estado === "hecha") - Number(b.estado === "hecha"))
+          .slice(0, 8)
+          .map((x) => ({
+            clave: `t${x.id}`,
+            grupo: "Tareas",
+            titulo: x.titulo,
+            detalle: [
+              x.proyecto_nombre,
+              x.fecha_limite ? formatFecha(x.fecha_limite) : x.mes ? nombreMes(x.mes) : null,
+              x.estado === "hecha" ? "hecha" : null,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            icono: CircleCheck,
+            ir: `/tareas?tarea=${x.id}`,
+          }))
+      : [];
+    const pro = t
+      ? proyectos
+          .filter((p) => coincide(p.nombre))
+          .slice(0, 5)
+          .map((p) => ({
+            clave: `p${p.id}`,
+            grupo: "Proyectos",
+            titulo: p.nombre,
+            detalle: `${p.pendientes} pendientes`,
+            icono: FolderKanban,
+            ir: `/tareas?proyecto=${p.id}`,
+          }))
+      : [];
+    return [...cli, ...tar, ...pro, ...secciones];
+  }, [texto, clientes, tareas, proyectos]);
 
   useEffect(() => setActivo(0), [texto]);
   useEffect(() => {
@@ -107,7 +153,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={tecla}
-            placeholder="Buscar clientes o ir a una sección…"
+            placeholder="Buscar clientes, tareas, proyectos o ir a una sección…"
             className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-zinc-400"
           />
           <kbd className="rounded border border-zinc-300 px-1.5 text-[10px] text-zinc-500 dark:border-zinc-700">Esc</kbd>
