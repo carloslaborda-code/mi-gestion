@@ -10,7 +10,7 @@ App de escritorio local (Windows) para autónomos y pequeños negocios: clientes
 | --- | --- | --- |
 | Clientes (CRM) | ✅ | Embudo en Kanban (arrastrar tarjetas) y tabla con filtros y orden; ficha con interacciones, próxima acción, WhatsApp y llamada; plantillas de mensaje; importar y exportar CSV; archivar. |
 | Tareas | ✅ | Proyectos con color; tareas por mes, Kanban (arrastrar y reordenar) y vista «Hoy / Esta semana» que junta tareas con fecha y próximas acciones de clientes. |
-| Panel | 🔜 | Indicadores semanales con objetivos, embudo y revisión del viernes. |
+| Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. La gráfica de facturación y MRR llega con Facturas. |
 | Presupuestos | 🔜 | Catálogo, editor con IVA y retención, numeración y PDF. |
 | Facturas | 🔜 | Registro interno de facturas, recurrentes y cobros. |
 | Ajustes y copias | 🔜 | Datos fiscales, objetivos y copias de seguridad. |
