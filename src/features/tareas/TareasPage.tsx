@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarDays, Columns3, FolderKanban, ListTodo, Plus, Upload } from "lucide-react";
-import { Button, Card, PageHeader, mensajeError, useAviso } from "../../components/ui";
+import { Button, Card, Chip, PageHeader, mensajeError, useAviso } from "../../components/ui";
 import { useAtajoNuevo } from "../../lib/atajos";
 import { mesDe } from "../../lib/fechas";
 import { hoyISO } from "../../lib/format";
@@ -272,21 +272,5 @@ export function TareasPage() {
         onCambio={cargar}
       />
     </>
-  );
-}
-
-function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
-        activo
-          ? "border-marca-500 bg-marca-50 font-medium text-marca-700 dark:bg-marca-500/15 dark:text-marca-100"
-          : "border-zinc-300 text-zinc-600 hover:bg-white dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
-      }`}
-    >
-      {children}
-    </button>
   );
 }

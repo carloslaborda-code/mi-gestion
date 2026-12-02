@@ -264,6 +264,7 @@ export function FichaClientePage() {
           {vinculados && (
             <VinculadosCards
               v={vinculados}
+              onNuevoPresupuesto={() => navigate(`/presupuestos/nuevo?cliente=${cliente.id}`)}
               onNuevaTarea={() =>
                 listarProyectos()
                   .then(setProyectos)
@@ -407,13 +408,29 @@ const ETIQUETA_ESTADO_DOC: Record<string, string> = {
   hecha: "Hecha",
 };
 
-function VinculadosCards({ v, onNuevaTarea }: { v: Vinculados; onNuevaTarea: () => void }) {
+function VinculadosCards({
+  v,
+  onNuevaTarea,
+  onNuevoPresupuesto,
+}: {
+  v: Vinculados;
+  onNuevaTarea: () => void;
+  onNuevoPresupuesto: () => void;
+}) {
   const bloques = useMemo(
     () => [
       {
         titulo: "Presupuestos",
-        vacio: "Sin presupuestos (fase 4).",
-        filas: v.presupuestos.map((p) => ({ id: p.id, a: p.numero, b: formatFecha(p.fecha), c: ETIQUETA_ESTADO_DOC[p.estado] })),
+        vacio: "Sin presupuestos.",
+        nueva: onNuevoPresupuesto,
+        etiquetaNueva: "Nuevo presupuesto para este cliente",
+        filas: v.presupuestos.map((p) => ({
+          id: p.id,
+          a: p.numero,
+          b: formatFecha(p.fecha),
+          c: ETIQUETA_ESTADO_DOC[p.estado],
+          enlace: `/presupuestos/${p.id}`,
+        })),
       },
       {
         titulo: "Facturas",
@@ -429,6 +446,7 @@ function VinculadosCards({ v, onNuevaTarea }: { v: Vinculados; onNuevaTarea: () 
         titulo: "Tareas",
         vacio: "Sin tareas vinculadas.",
         nueva: onNuevaTarea,
+        etiquetaNueva: "Nueva tarea para este cliente",
         filas: v.tareas.map((t) => ({
           id: t.id,
           a: t.titulo,
@@ -438,7 +456,7 @@ function VinculadosCards({ v, onNuevaTarea }: { v: Vinculados; onNuevaTarea: () 
         })),
       },
     ],
-    [v, onNuevaTarea],
+    [v, onNuevaTarea, onNuevoPresupuesto],
   );
 
   return (
@@ -452,8 +470,8 @@ function VinculadosCards({ v, onNuevaTarea }: { v: Vinculados; onNuevaTarea: () 
                 type="button"
                 onClick={b.nueva}
                 className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                aria-label={`Nueva tarea para este cliente`}
-                title="Nueva tarea para este cliente"
+                aria-label={b.etiquetaNueva}
+                title={b.etiquetaNueva}
               >
                 <Plus className="h-4 w-4" />
               </button>

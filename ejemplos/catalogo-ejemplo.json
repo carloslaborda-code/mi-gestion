@@ -1,0 +1,7 @@
+{
+  "servicios": [
+    { "nombre": "Diseño de página web", "descripcion": "Hasta 5 secciones, adaptada a móvil", "precio": 750, "tipo": "unico" },
+    { "nombre": "Mantenimiento y hosting", "precio": 30, "tipo": "mensual" },
+    { "nombre": "Sesión de fotos de producto", "precio": 250, "tipo": "unico" }
+  ]
+}

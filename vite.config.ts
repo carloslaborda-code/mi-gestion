@@ -22,6 +22,9 @@ export default defineConfig({
     watch: { ignored: ["**/src-tauri/**"] },
   },
 
+  // react-pdf (~1,2 MB) va en su propio fragmento y solo se carga al exportar un PDF.
+  build: { chunkSizeWarningLimit: 1500 },
+
   test: {
     include: ["src/**/*.test.ts"],
     environment: "node",

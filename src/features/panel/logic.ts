@@ -88,7 +88,10 @@ export function calcularIndicadores(d: DatosPanel, hoy: string): Indicador[] {
   const o: Objetivos = d.objetivos;
   const contactos = contactosNuevos(d.interacciones, p.semana.inicio, p.semana.fin).length;
   const demos = demosYReuniones(d.interacciones, p.semana.inicio, p.semana.fin).length;
-  const presupuestos = d.presupuestos.filter((x) => x.estado !== "borrador" && enRango(x.fecha, p.mes.inicio, p.mes.fin)).length;
+  // Cuenta por fecha de envío (si no consta, por la fecha del presupuesto).
+  const presupuestos = d.presupuestos.filter(
+    (x) => x.estado !== "borrador" && enRango(x.enviado_en ?? x.fecha, p.mes.inicio, p.mes.fin),
+  ).length;
   const fact = facturacion(d.facturas, p.mes.inicio, p.mes.fin);
   const ingresosRecurrentes = mrr(d.recurrentes, hoy);
   const rs = ritmoSemana(hoy);

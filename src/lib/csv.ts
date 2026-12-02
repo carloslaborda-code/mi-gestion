@@ -21,7 +21,7 @@ export function detectarSeparador(texto: string): Separador {
 
 /** Convierte texto CSV en filas. Respeta comillas, "" escapadas y saltos de línea dentro de campos. */
 export function parseCsv(texto: string, separador: Separador = detectarSeparador(texto)): string[][] {
-  const t = texto.replace(/^﻿/, "");
+  const t = texto.replace(/^\uFEFF/, "");
   const filas: string[][] = [];
   let fila: string[] = [];
   let campo = "";
@@ -70,7 +70,7 @@ function escapar(valor: Celda, separador: string): string {
  */
 export function generarCsv(filas: Celda[][], separador: Separador = ";", bom = true): string {
   const cuerpo = filas.map((f) => f.map((v) => escapar(v, separador)).join(separador)).join("\r\n");
-  return (bom ? "﻿" : "") + cuerpo + "\r\n";
+  return (bom ? "\uFEFF" : "") + cuerpo + "\r\n";
 }
 
 /** Decodifica bytes de un archivo: UTF-8 si es válido; si no, Windows-1252 (Excel antiguo). */

@@ -25,6 +25,8 @@ export interface PresupuestoPanel {
   cliente_id: number;
   fecha: string;
   estado: EstadoPresupuesto;
+  /** Fecha y hora de envío; los presupuestos anteriores a la Fase 4 no la tienen. */
+  enviado_en: string | null;
 }
 
 export interface FacturaPanel {

@@ -1,13 +1,7 @@
-/**
- * Planes en JSON guardados en la carpeta `privado/` (fuera de Git).
- * Vite los incluye al compilar si existen; si no hay ninguno, la lista queda
- * vacía y la app no muestra el botón de cargar plan.
- * Formato: ver `ejemplos/plan-ejemplo.json`.
- */
+/** Planes de tareas en `privado/*.json` (los que tienen "proyecto"). Formato: `ejemplos/plan-ejemplo.json`. */
+import { archivosCon } from "../../lib/datosLocales";
 import { validarPlan } from "./logic";
 import type { PlanArchivo } from "./types";
-
-const archivos = import.meta.glob<{ default: unknown }>("/privado/*.json", { eager: true });
 
 export interface PlanLocal {
   archivo: string;
@@ -15,10 +9,9 @@ export interface PlanLocal {
   error: string | null;
 }
 
-export const PLANES_LOCALES: PlanLocal[] = Object.entries(archivos).map(([ruta, modulo]) => {
-  const archivo = ruta.split("/").pop() ?? ruta;
+export const PLANES_LOCALES: PlanLocal[] = archivosCon("proyecto").map(({ archivo, datos }) => {
   try {
-    return { archivo, plan: validarPlan(modulo.default), error: null };
+    return { archivo, plan: validarPlan(datos), error: null };
   } catch (e) {
     return { archivo, plan: null, error: e instanceof Error ? e.message : String(e) };
   }

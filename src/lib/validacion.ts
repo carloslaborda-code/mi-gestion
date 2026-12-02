@@ -56,7 +56,53 @@ export function normalizarUrl(web: string | null | undefined): string | null {
 export function normalizarTexto(texto: string | null | undefined): string {
   return (texto ?? "")
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+}
+
+const LETRAS_DNI = "TRWAGMYFPDXBNJZSQVHLCKE";
+
+/**
+ * Valida un NIF español: DNI (8 cifras + letra), NIE (X/Y/Z + 7 cifras + letra)
+ * o CIF de sociedad (letra + 7 cifras + control). Ignora espacios y guiones.
+ */
+export function esNifValido(nif: string): boolean {
+  const v = nif.toUpperCase().replace(/[\s-]/g, "");
+  if (/^\d{8}[A-Z]$/.test(v)) return LETRAS_DNI[Number(v.slice(0, 8)) % 23] === v[8];
+  if (/^[XYZ]\d{7}[A-Z]$/.test(v)) {
+    const num = "XYZ".indexOf(v[0]) + v.slice(1, 8);
+    return LETRAS_DNI[Number(num) % 23] === v[8];
+  }
+  if (/^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/.test(v)) {
+    const d = v.slice(1, 8).split("").map(Number);
+    let suma = 0;
+    d.forEach((x, i) => {
+      if (i % 2 === 0) {
+        const doble = x * 2;
+        suma += Math.floor(doble / 10) + (doble % 10);
+      } else suma += x;
+    });
+    const control = (10 - (suma % 10)) % 10;
+    return v[8] === String(control) || v[8] === "JABCDEFGHI"[control];
+  }
+  return false;
+}
+
+/** Valida un IBAN (cualquier país) con el dígito de control mod 97. */
+export function esIbanValido(iban: string): boolean {
+  const v = iban.toUpperCase().replace(/\s/g, "");
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v)) return false;
+  if (v.startsWith("ES") && v.length !== 24) return false;
+  const reordenado = v.slice(4) + v.slice(0, 4);
+  const numerico = reordenado.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let resto = 0;
+  for (const c of numerico) resto = (resto * 10 + Number(c)) % 97;
+  return resto === 1;
+}
+
+/** "ES9121000418450200051332" → "ES91 2100 0418 4502 0005 1332". */
+export function formatIban(iban: string | null | undefined): string {
+  if (!iban) return "";
+  return iban.toUpperCase().replace(/\s/g, "").replace(/(.{4})/g, "$1 ").trim();
 }

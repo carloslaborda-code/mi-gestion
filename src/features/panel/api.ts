@@ -38,7 +38,7 @@ export async function datosPanel(): Promise<DatosPanel> {
       `SELECT i.id, i.cliente_id, c.nombre_negocio AS cliente_nombre, i.fecha, i.tipo, i.estado_cliente
        FROM interacciones i JOIN clientes c ON c.id = i.cliente_id`,
     ),
-    db.select<PresupuestoPanel[]>("SELECT id, numero, cliente_id, fecha, estado FROM presupuestos"),
+    db.select<PresupuestoPanel[]>("SELECT id, numero, cliente_id, fecha, estado, enviado_en FROM presupuestos"),
     db.select<FacturaPanel[]>(
       `SELECT f.id, f.numero, f.cliente_id, c.nombre_negocio AS cliente_nombre, f.fecha, f.base_cent, f.total_cent, f.estado
        FROM facturas f JOIN clientes c ON c.id = f.cliente_id`,

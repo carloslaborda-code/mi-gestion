@@ -4,6 +4,7 @@ import { Card, EnConstruccion, PageHeader } from "../../components/ui";
 import { estadoBaseDatos, type EstadoBaseDatos } from "../../lib/db";
 import { formatFecha } from "../../lib/format";
 import { useTema, type Tema } from "../../lib/theme";
+import { TusDatosCard } from "./TusDatosCard";
 
 const OPCIONES_TEMA: { valor: Tema; nombre: string }[] = [
   { valor: "claro", nombre: "Claro" },
@@ -27,6 +28,7 @@ export function AjustesPage() {
       <PageHeader titulo="Ajustes" descripcion="Tus datos, objetivos del panel y copias de seguridad." />
 
       <div className="grid gap-6 md:grid-cols-2">
+        <TusDatosCard />
         <Card>
           <h2 className="mb-4 flex items-center gap-2 font-semibold">
             <Palette className="h-4 w-4" /> Apariencia
@@ -88,7 +90,7 @@ export function AjustesPage() {
       <div className="mt-6">
         <EnConstruccion
           fase={6}
-          texto="Datos fiscales, logo, IBAN, textos del PDF, objetivos del panel y copias de seguridad (JSON y copia diaria del SQLite)."
+          texto="Copias de seguridad (JSON y copia diaria del SQLite), exportar e importar datos. Los objetivos se editan desde el Panel."
         />
       </div>
     </>

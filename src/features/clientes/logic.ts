@@ -56,7 +56,7 @@ export function ordenarClientes(clientes: Cliente[], campo: CampoOrden, dir: Dir
       case "estado":
         return ORDEN_ESTADO[c.estado];
       case "zona":
-        return normalizarTexto(c.zona) || "￿"; // sin zona, al final
+        return normalizarTexto(c.zona) || "\uFFFF"; // sin zona, al final
       case "proxima":
         return c.fecha_proxima_accion || "9999-99-99"; // sin fecha, al final
       case "valor":

@@ -10,7 +10,7 @@ describe("parseCsv", () => {
   });
 
   it("lee comillas, comillas escapadas, saltos de línea y BOM", () => {
-    const csv = '﻿nombre;notas\r\n"Bar ""El Puerto""";"línea 1\nlínea 2"\r\nCafé;\r\n';
+    const csv = '\uFEFFnombre;notas\r\n"Bar ""El Puerto""";"línea 1\nlínea 2"\r\nCafé;\r\n';
     expect(parseCsv(csv)).toEqual([
       ["nombre", "notas"],
       ['Bar "El Puerto"', "línea 1\nlínea 2"],
@@ -33,7 +33,7 @@ describe("generarCsv", () => {
       ["Bar; Pepe", 'dice "hola"'],
       ["X", null],
     ]);
-    expect(csv).toBe('﻿Nombre;Notas\r\n"Bar; Pepe";"dice ""hola"""\r\nX;\r\n');
+    expect(csv).toBe('\uFEFFNombre;Notas\r\n"Bar; Pepe";"dice ""hola"""\r\nX;\r\n');
   });
 
   it("ida y vuelta conserva los datos", () => {

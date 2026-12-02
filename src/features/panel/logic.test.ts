@@ -101,8 +101,12 @@ describe("indicadores", () => {
       datos({
         interacciones: [inter({ cliente_id: 1 }), inter({ cliente_id: 2, tipo: "demo" })],
         presupuestos: [
-          { id: 1, numero: "P-1", cliente_id: 1, fecha: "2026-12-02", estado: "enviado" },
-          { id: 2, numero: "P-2", cliente_id: 1, fecha: "2026-12-03", estado: "borrador" },
+          { id: 1, numero: "P-1", cliente_id: 1, fecha: "2026-12-02", estado: "enviado", enviado_en: null },
+          { id: 2, numero: "P-2", cliente_id: 1, fecha: "2026-12-03", estado: "borrador", enviado_en: null },
+          // Fechado en noviembre pero enviado este mes: cuenta.
+          { id: 3, numero: "P-3", cliente_id: 1, fecha: "2026-11-28", estado: "aceptado", enviado_en: "2026-12-01 09:00" },
+          // Enviado en noviembre: no cuenta.
+          { id: 4, numero: "P-4", cliente_id: 1, fecha: "2026-11-20", estado: "enviado", enviado_en: "2026-11-21 09:00" },
         ],
         facturas: [factura({ base_cent: 75000 })],
       }),
@@ -111,7 +115,7 @@ describe("indicadores", () => {
     const por = Object.fromEntries(ind.map((i) => [i.clave, i]));
     expect(por.contactos).toMatchObject({ valor: 2, objetivo: 20, progreso: 0.1 });
     expect(por.demos.valor).toBe(1);
-    expect(por.presupuestos.valor).toBe(1);
+    expect(por.presupuestos.valor).toBe(2);
     expect(por.facturacion).toMatchObject({ valor: 75000, progreso: 0.5, formato: "euros" });
     expect(por.mrr).toMatchObject({ valor: 0, ritmo: null });
     // Miércoles = 3 de 7 días; día 9 de 31.

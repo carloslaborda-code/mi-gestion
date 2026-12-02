@@ -42,6 +42,23 @@ export function EnConstruccion({ fase, texto }: { fase: number; texto: string })
   );
 }
 
+/** Botón tipo pastilla para filtros. */
+export function Chip({ activo, onClick, children }: { activo: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${
+        activo
+          ? "border-marca-500 bg-marca-50 font-medium text-marca-700 dark:bg-marca-500/15 dark:text-marca-100"
+          : "border-zinc-300 text-zinc-600 hover:bg-white dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export { Button } from "./Button";
 export { Field, Input, Select, Textarea } from "./Field";
 export { Modal } from "./Modal";

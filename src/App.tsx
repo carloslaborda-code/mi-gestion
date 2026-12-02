@@ -5,6 +5,7 @@ import { ClientesPage } from "./features/clientes/ClientesPage";
 import { FichaClientePage } from "./features/clientes/FichaClientePage";
 import { TareasPage } from "./features/tareas/TareasPage";
 import { PresupuestosPage } from "./features/presupuestos/PresupuestosPage";
+import { EditorPresupuestoPage } from "./features/presupuestos/EditorPresupuestoPage";
 import { FacturasPage } from "./features/facturas/FacturasPage";
 import { AjustesPage } from "./features/ajustes/AjustesPage";
 import { ThemeProvider } from "./lib/theme";
@@ -22,6 +23,8 @@ export default function App() {
               <Route path="clientes/:id" element={<FichaClientePage />} />
               <Route path="tareas" element={<TareasPage />} />
               <Route path="presupuestos" element={<PresupuestosPage />} />
+              <Route path="presupuestos/nuevo" element={<EditorPresupuestoPage key="nuevo" />} />
+              <Route path="presupuestos/:id" element={<EditorPresupuestoPage />} />
               <Route path="facturas" element={<FacturasPage />} />
               <Route path="ajustes" element={<AjustesPage />} />
               <Route path="*" element={<PanelPage />} />

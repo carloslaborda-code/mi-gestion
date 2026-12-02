@@ -11,11 +11,11 @@ App de escritorio local (Windows) para autónomos y pequeños negocios: clientes
 | Clientes (CRM) | ✅ | Embudo en Kanban (arrastrar tarjetas) y tabla con filtros y orden; ficha con interacciones, próxima acción, WhatsApp y llamada; plantillas de mensaje; importar y exportar CSV; archivar. |
 | Tareas | ✅ | Proyectos con color; tareas por mes, Kanban (arrastrar y reordenar) y vista «Hoy / Esta semana» que junta tareas con fecha y próximas acciones de clientes. |
 | Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. La gráfica de facturación y MRR llega con Facturas. |
-| Presupuestos | 🔜 | Catálogo, editor con IVA y retención, numeración y PDF. |
+| Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos y logo. |
 | Facturas | 🔜 | Registro interno de facturas, recurrentes y cobros. |
-| Ajustes y copias | 🔜 | Datos fiscales, objetivos y copias de seguridad. |
+| Ajustes y copias | 🟡 | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF) ya funciona. Copias de seguridad, en la fase 6. |
 
-**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas).
+**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos) · `Ctrl+S` guarda el presupuesto abierto.
 
 ### Importar clientes desde CSV
 
@@ -24,6 +24,14 @@ Columnas `nombre, teléfono, zona, web, problema` (en ese orden si el archivo no
 ### Cargar un plan de tareas desde JSON
 
 Si guardas un archivo `.json` en la carpeta `privado/` (no se sube a Git), la app ofrece cargarlo como proyecto con sus tareas desde **Tareas → Proyectos**. Sirve para tener tu plan de negocio en la app sin publicarlo. El formato está en [ejemplos/plan-ejemplo.json](ejemplos/plan-ejemplo.json): `proyecto.nombre`, y una lista de `tareas` con `mes` (`aaaa-mm`), `titulo` y, opcionalmente, `prioridad` (`alta`, `media`, `baja`) y `descripcion`. Después de añadir el archivo, reinicia `npm run tauri dev`.
+
+### Cargar tu catálogo de servicios
+
+Igual que el plan: un `.json` en `privado/` con una lista `servicios` aparece en **Presupuestos → Catálogo** como «Cargar …». Cada servicio lleva `nombre`, `precio` (en euros, sin IVA), `tipo` (`unico` o `mensual`) y, si quieres, `descripcion`. Ejemplo en [ejemplos/catalogo-ejemplo.json](ejemplos/catalogo-ejemplo.json). Los servicios con el mismo nombre se actualizan; el resto se añade.
+
+### Numeración de presupuestos
+
+Cada presupuesto recibe el siguiente número de su año al guardarlo por primera vez (`P-2027-001`, `P-2027-002`…). Para que no queden huecos, solo se puede borrar el último del año; los demás se marcan como rechazados. La fecha de un presupuesto no puede cambiar de año.
 
 Las plantillas de mensaje admiten las variables `{negocio}`, `{problema}`, `{contacto}`, `{zona}` y `{mi_nombre}`.
 

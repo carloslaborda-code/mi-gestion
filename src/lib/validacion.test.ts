@@ -55,3 +55,26 @@ describe("otros", () => {
     expect(normalizarTexto("  Cafetería ÁNGEL ")).toBe("cafeteria angel");
   });
 });
+
+describe("NIF e IBAN", () => {
+  it("valida DNI, NIE y CIF", async () => {
+    const { esNifValido } = await import("./validacion");
+    expect(esNifValido("12345678Z")).toBe(true);
+    expect(esNifValido("12345678-z")).toBe(true);
+    expect(esNifValido("12345678A")).toBe(false);
+    expect(esNifValido("X1234567L")).toBe(true);
+    expect(esNifValido("Y1234567X")).toBe(true);
+    expect(esNifValido("B12345674")).toBe(true);
+    expect(esNifValido("B12345675")).toBe(false);
+    expect(esNifValido("Q2826000H")).toBe(true);
+    expect(esNifValido("hola")).toBe(false);
+  });
+  it("valida y formatea IBAN", async () => {
+    const { esIbanValido, formatIban } = await import("./validacion");
+    expect(esIbanValido("ES91 2100 0418 4502 0005 1332")).toBe(true);
+    expect(esIbanValido("ES9121000418450200051333")).toBe(false);
+    expect(esIbanValido("ES912100041845020005133")).toBe(false);
+    expect(esIbanValido("GB82 WEST 1234 5698 7654 32")).toBe(true);
+    expect(formatIban("es9121000418450200051332")).toBe("ES91 2100 0418 4502 0005 1332");
+  });
+});
