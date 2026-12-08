@@ -31,6 +31,8 @@ tauri-plugin-fs = "2.8.0"
 trash = "5.4.0"
 # Rutas sin el prefijo \\?\, que el Explorador y otros programas no entienden.
 dunce = "1.0.5"
+# Huella de los documentos, para avisar de los duplicados.
+sha2 = "0.11.3"
 # Ya la usa tauri-plugin-sql; aquí solo para importar copias dentro de una transacción.
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "runtime-tokio"] }
 

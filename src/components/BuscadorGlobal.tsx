@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleCheck, CornerDownLeft, File, FileText, Receipt, FolderKanban, Search, UserRound, type LucideIcon } from "lucide-react";
+import { CircleCheck, CornerDownLeft, File, FileLock, FileText, Receipt, FolderKanban, Search, UserRound, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SECCIONES } from "./layout/Sidebar";
 import { listarClientes } from "../features/clientes/api";
@@ -13,6 +13,9 @@ import { nombreMes } from "../lib/fechas";
 import { buscarArchivos, indexarTodos, listarProyectos } from "../features/proyectos/api";
 import { carpetaPadre, leerLista } from "../features/proyectos/logic";
 import { ESTADOS_PROYECTO, type ArchivoEncontrado, type ProyectoConCuentas } from "../features/proyectos/types";
+import { listarDocumentos } from "../features/documentos/api";
+import { FILTROS_DOCUMENTO, filtrarDocumentos } from "../features/documentos/logic";
+import type { DocumentoListado } from "../features/documentos/types";
 import { listarTareas } from "../features/tareas/api";
 import type { Tarea } from "../features/tareas/types";
 import { listarPresupuestos } from "../features/presupuestos/api";
@@ -38,6 +41,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
   const [proyectos, setProyectos] = useState<ProyectoConCuentas[]>([]);
   const [presupuestos, setPresupuestos] = useState<PresupuestoListado[]>([]);
   const [facturas, setFacturas] = useState<FacturaListado[]>([]);
+  const [documentos, setDocumentos] = useState<DocumentoListado[]>([]);
   const [archivos, setArchivos] = useState<ArchivoEncontrado[]>([]);
   const [activo, setActivo] = useState(0);
   const lista = useRef<HTMLUListElement>(null);
@@ -51,6 +55,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
     listarProyectos().then(setProyectos).catch(() => setProyectos([]));
     listarPresupuestos().then(setPresupuestos).catch(() => setPresupuestos([]));
     listarFacturas().then(setFacturas).catch(() => setFacturas([]));
+    listarDocumentos().then(setDocumentos).catch(() => setDocumentos([]));
     indexarTodos().catch(() => {});
   }, [abierto]);
 
@@ -157,6 +162,18 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             ir: `/facturas?factura=${f.id}`,
           }))
       : [];
+    const doc = t
+      ? filtrarDocumentos(documentos, { ...FILTROS_DOCUMENTO, texto })
+          .slice(0, 6)
+          .map((d) => ({
+            clave: `d${d.id}`,
+            grupo: "Documentos",
+            titulo: d.titulo,
+            detalle: [d.categoria, formatFecha(d.fecha_documento)].join(" · "),
+            icono: FileLock,
+            ir: `/documentos?doc=${d.id}`,
+          }))
+      : [];
     const arc = t
       ? archivos.map((a) => ({
           clave: `a${a.proyecto_id}/${a.ruta_relativa}`,
@@ -167,8 +184,8 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
           ir: `/proyectos/${a.proyecto_id}?${new URLSearchParams({ ver: "archivos", ruta: carpetaPadre(a.ruta_relativa), archivo: a.nombre })}`,
         }))
       : [];
-    return [...cli, ...pro, ...pre, ...fac, ...tar, ...arc, ...secciones];
-  }, [texto, clientes, tareas, proyectos, presupuestos, facturas, archivos]);
+    return [...cli, ...pro, ...pre, ...fac, ...doc, ...tar, ...arc, ...secciones];
+  }, [texto, clientes, tareas, proyectos, presupuestos, facturas, documentos, archivos]);
 
   useEffect(() => setActivo(0), [texto]);
   useEffect(() => {
@@ -218,7 +235,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={tecla}
-            placeholder="Buscar clientes, proyectos, archivos, presupuestos, facturas, tareas…"
+            placeholder="Buscar clientes, proyectos, presupuestos, facturas, documentos…"
             className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-zinc-400"
           />
           <kbd className="rounded border border-zinc-300 px-1.5 text-[10px] text-zinc-500 dark:border-zinc-700">Esc</kbd>

@@ -1,3 +1,4 @@
+mod documentos;
 mod proyectos;
 mod respaldo;
 
@@ -55,6 +56,12 @@ fn migraciones() -> Vec<Migration> {
             sql: include_str!("../migrations/0007_proyectos.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "documentos",
+            sql: include_str!("../migrations/0008_documentos.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -85,6 +92,9 @@ pub fn run() {
             proyectos::abrir_archivo,
             proyectos::mostrar_en_explorador,
             proyectos::leer_archivo,
+            documentos::inspeccionar_archivos,
+            documentos::guardar_documento,
+            documentos::mover_documento,
         ])
         .run(tauri::generate_context!())
         .expect("error al arrancar Mi Gestión");

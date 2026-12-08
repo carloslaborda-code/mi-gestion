@@ -8,9 +8,9 @@ export const ESTADOS_PROYECTO: { valor: EstadoProyecto; etiqueta: string }[] = [
 
 export const COLORES_PROYECTO = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#ec4899", "#8b5cf6", "#64748b"];
 
-/** Carpeta de un proyecto: de la app (relativa a `archivos/`) o vinculada (ruta completa). */
+/** Carpeta de un proyecto: de la app (relativa a `archivos/`) o vinculada (ruta completa). «documentos» es el archivo de documentos. */
 export interface Carpeta {
-  modo: "app" | "externa";
+  modo: "app" | "externa" | "documentos";
   ruta: string;
 }
 
@@ -26,7 +26,7 @@ export interface Proyecto {
   fecha_entrega: string | null;
   /** Lista JSON (ver `leerLista`). */
   etiquetas: string;
-  carpeta_modo: Carpeta["modo"] | null;
+  carpeta_modo: "app" | "externa" | null;
   carpeta_ruta: string | null;
   creado_en: string | null;
   actualizado_en: string | null;

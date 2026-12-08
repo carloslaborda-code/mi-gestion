@@ -5,6 +5,7 @@
 //!  - Modo `app`: `<datos>/archivos/proyectos/<nombre>`.
 //!  - Modo `externa`: solo carpetas que el usuario eligió en el diálogo, apuntadas
 //!    en `carpetas-vinculadas.json` (fuera del alcance de la interfaz).
+//!  - Modo `documentos`: el archivo de documentos (ver `documentos.rs`).
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -15,7 +16,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_fs::FsExt;
 
-type Res<T> = Result<T, String>;
+pub type Res<T> = Result<T, String>;
 
 const REGISTRO: &str = "carpetas-vinculadas.json";
 const MAX_INDICE: usize = 20_000;
@@ -59,7 +60,7 @@ pub struct Copia {
 // ---------------------------------------------------------------- rutas
 
 /// ¿Vale como nombre de archivo o carpeta en Windows?
-fn comprobar_nombre(nombre: &str) -> Res<()> {
+pub fn comprobar_nombre(nombre: &str) -> Res<()> {
     let base = nombre.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
     let reservado = matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
         || (base.len() == 4 && (base.starts_with("COM") || base.starts_with("LPT")) && base.ends_with(|c: char| c.is_ascii_digit()));
@@ -78,7 +79,7 @@ fn comprobar_nombre(nombre: &str) -> Res<()> {
 
 /// Une una ruta relativa con "/" a la raíz (ya canónica) y comprueba que existe y
 /// que no sale de ella, ni con `..` ni a través de un enlace.
-fn dentro(raiz: &Path, relativa: &str) -> Res<PathBuf> {
+pub fn dentro(raiz: &Path, relativa: &str) -> Res<PathBuf> {
     if relativa.is_empty() {
         return Ok(raiz.to_path_buf());
     }
@@ -92,14 +93,14 @@ fn dentro(raiz: &Path, relativa: &str) -> Res<PathBuf> {
     ruta.extend(relativa.split('/'));
     let real = ruta.canonicalize().map_err(|_| format!("Ya no existe «{relativa}»."))?;
     if !real.starts_with(raiz) {
-        return Err("Es un enlace que apunta fuera de la carpeta del proyecto. Ábrelo desde el Explorador.".into());
+        return Err("Es un enlace que apunta fuera de la carpeta. Ábrelo desde el Explorador.".into());
     }
     // Si hay un enlace de por medio, se trabaja con él y no con aquello a lo que apunta.
     let padre = ruta.parent().ok_or("Ruta no válida.")?.canonicalize().map_err(|e| e.to_string())?;
     Ok(padre.join(ruta.file_name().ok_or("Ruta no válida.")?))
 }
 
-fn archivos_app(app: &AppHandle) -> Res<PathBuf> {
+pub fn archivos_app(app: &AppHandle) -> Res<PathBuf> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("archivos"))
 }
 
@@ -141,6 +142,9 @@ fn raiz(app: &AppHandle, c: &Carpeta) -> Res<PathBuf> {
         }
         return Ok(real);
     }
+    if c.modo == "documentos" {
+        return crate::documentos::carpeta(app)?.canonicalize().map_err(|_| "Ya no existe la carpeta de documentos.".into());
+    }
     if !leer_registro(&ruta_registro(app)?).contains(&c.ruta) {
         return Err(format!("{NO_ESTA}: «{}» no está vinculada en este ordenador. Vuelve a vincularla.", c.ruta));
     }
@@ -149,13 +153,13 @@ fn raiz(app: &AppHandle, c: &Carpeta) -> Res<PathBuf> {
         .map_err(|_| format!("{NO_ESTA}: «{}». ¿Está conectado el disco?", c.ruta))
 }
 
-async fn en_segundo_plano<T: Send + 'static>(f: impl FnOnce() -> Res<T> + Send + 'static) -> Res<T> {
+pub async fn en_segundo_plano<T: Send + 'static>(f: impl FnOnce() -> Res<T> + Send + 'static) -> Res<T> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())?
 }
 
 // ---------------------------------------------------------------- operaciones
 
-fn milisegundos(m: &fs::Metadata) -> Option<u64> {
+pub fn milisegundos(m: &fs::Metadata) -> Option<u64> {
     Some(m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64)
 }
 
@@ -222,7 +226,7 @@ fn existe(p: &Path) -> bool {
 }
 
 /// Primer nombre libre: "foto.jpg", "foto (2).jpg"…
-fn nombre_libre(dir: &Path, nombre: &str, es_carpeta: bool) -> String {
+pub fn nombre_libre(dir: &Path, nombre: &str, es_carpeta: bool) -> String {
     if !existe(&dir.join(nombre)) {
         return nombre.to_string();
     }
@@ -416,7 +420,7 @@ pub fn renombrar_archivo(app: AppHandle, carpeta: Carpeta, ruta: String, nombre:
 #[tauri::command]
 pub async fn enviar_a_papelera(app: AppHandle, carpeta: Carpeta, ruta: String) -> Res<()> {
     if ruta.is_empty() && carpeta.modo != "app" {
-        return Err("La carpeta vinculada no se borra desde la app.".into());
+        return Err("Esa carpeta no se borra desde la app.".into());
     }
     en_segundo_plano(move || {
         let p = dentro(&raiz(&app, &carpeta)?, &ruta)?;
@@ -452,19 +456,19 @@ pub async fn leer_archivo(app: AppHandle, carpeta: Carpeta, ruta: String) -> Res
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
     /// Carpeta temporal que se borra al terminar, aunque el test falle.
-    struct Temporal(PathBuf);
+    pub struct Temporal(pub PathBuf);
     impl Temporal {
-        fn nueva(nombre: &str) -> Self {
+        pub fn nueva(nombre: &str) -> Self {
             let d = std::env::temp_dir().join(format!("mi-gestion-{nombre}-{}", std::process::id()));
             let _ = fs::remove_dir_all(&d);
             fs::create_dir_all(&d).unwrap();
             Self(d.canonicalize().unwrap())
         }
-        fn con(&self, ruta: &str, texto: &str) -> PathBuf {
+        pub fn con(&self, ruta: &str, texto: &str) -> PathBuf {
             let p = self.0.join(ruta);
             fs::create_dir_all(p.parent().unwrap()).unwrap();
             fs::write(&p, texto).unwrap();

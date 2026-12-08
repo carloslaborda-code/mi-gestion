@@ -4,6 +4,7 @@ import { Button, PageHeader, mensajeError, useAviso } from "../../components/ui"
 import { formatFecha, hoyISO } from "../../lib/format";
 import { cambiarEstadoTarea } from "../tareas/api";
 import type { Tarea } from "../tareas/types";
+import { queCaducan } from "../documentos/logic";
 import { datosPanel } from "./api";
 import { accionesPendientes, calcularEmbudo, calcularIndicadores, cobrosPendientes, periodos, revisionSemanal, tareasDeHoy } from "./logic";
 import type { DatosPanel } from "./types";
@@ -11,7 +12,7 @@ import { EmbudoCard } from "./components/EmbudoCard";
 import { GraficaFacturacion } from "./components/GraficaFacturacion";
 import { serieMensual } from "../facturas/logic";
 import { Indicadores } from "./components/Indicadores";
-import { AccionesLista, CobrosLista, TareasLista } from "./components/Listas";
+import { AccionesLista, CobrosLista, DocumentosLista, TareasLista } from "./components/Listas";
 import { ObjetivosModal } from "./components/ObjetivosModal";
 import { RevisionModal } from "./components/RevisionModal";
 
@@ -38,6 +39,7 @@ export function PanelPage() {
       acciones: accionesPendientes(datos.clientes, hoy),
       tareas: tareasDeHoy(datos.tareas, hoy),
       cobros: cobrosPendientes(datos.facturas, hoy),
+      documentos: queCaducan(datos.documentos, hoy),
     };
   }, [datos, hoy]);
 
@@ -91,6 +93,8 @@ export function PanelPage() {
               <AccionesLista clientes={calculos.acciones} hoy={hoy} />
               <TareasLista tareas={calculos.tareas} hoy={hoy} onHecha={tareaHecha} />
               <CobrosLista cobros={calculos.cobros} />
+              {/* Sin ningún documento con caducidad, la tarjeta solo ocuparía sitio. */}
+              {!!datos?.documentos.length && <DocumentosLista documentos={calculos.documentos} hoy={hoy} />}
             </div>
           </div>
         </div>

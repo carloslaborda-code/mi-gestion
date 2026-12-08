@@ -7,6 +7,7 @@ import type { Cliente } from "../../clientes/types";
 import { CasillaHecha, ProyectoTag } from "../../tareas/components/comun";
 import type { Tarea } from "../../tareas/types";
 import type { Cobro } from "../logic";
+import type { DocumentoPanel } from "../types";
 
 function Lista({ titulo, total, enlace, children }: { titulo: string; total: number; enlace?: { a: string; texto: string }; children: ReactNode }) {
   return (
@@ -132,6 +133,32 @@ export function CobrosLista({ cobros }: { cobros: Cobro[] }) {
             <span className="font-semibold tabular-nums">{formatEuros(total)}</span>
           </p>
         </>
+      )}
+    </Lista>
+  );
+}
+
+export function DocumentosLista({ documentos, hoy }: { documentos: DocumentoPanel[]; hoy: string }) {
+  return (
+    <Lista titulo="Documentos que caducan" total={documentos.length} enlace={{ a: "/documentos?ver=caducan", texto: "Documentos" }}>
+      {documentos.length === 0 ? (
+        <Vacio texto="Ninguno en los próximos 30 días." />
+      ) : (
+        documentos.map((d) => {
+          const caducado = d.fecha_caducidad! < hoy;
+          return (
+            <Link key={d.id} to={`/documentos?doc=${d.id}`} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm">{d.titulo}</p>
+                <p className="truncate text-xs text-zinc-500">{d.categoria}</p>
+              </div>
+              <span className={`whitespace-nowrap text-xs font-medium ${caducado ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400"}`}>
+                {caducado ? "caducado · " : ""}
+                {d.fecha_caducidad === hoy ? "hoy" : formatFecha(d.fecha_caducidad)}
+              </span>
+            </Link>
+          );
+        })
       )}
     </Lista>
   );

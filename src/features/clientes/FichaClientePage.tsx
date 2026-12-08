@@ -37,6 +37,7 @@ import { ClienteFormModal } from "./components/ClienteFormModal";
 import { EstadoBadge, ProximaAccion } from "./components/comun";
 import { Interacciones } from "./components/Interacciones";
 import { MensajeModal } from "./components/MensajeModal";
+import { DocumentosVinculados } from "../documentos/components/DocumentosVinculados";
 import { listarProyectos } from "../proyectos/api";
 import type { Proyecto } from "../proyectos/types";
 import { TareaFormModal } from "../tareas/components/TareaFormModal";
@@ -264,6 +265,7 @@ export function FichaClientePage() {
           {vinculados && (
             <VinculadosCards
               v={vinculados}
+              clienteId={cliente.id}
               onNuevoProyecto={() => navigate(`/proyectos?nuevo=1&cliente=${cliente.id}`)}
               onNuevoPresupuesto={() => navigate(`/presupuestos/nuevo?cliente=${cliente.id}`)}
               onNuevaFactura={() => navigate(`/facturas?nueva=1&cliente=${cliente.id}`)}
@@ -415,12 +417,14 @@ const ETIQUETA_ESTADO_DOC: Record<string, string> = {
 
 function VinculadosCards({
   v,
+  clienteId,
   onNuevoProyecto,
   onNuevaTarea,
   onNuevoPresupuesto,
   onNuevaFactura,
 }: {
   v: Vinculados;
+  clienteId: number;
   onNuevoProyecto: () => void;
   onNuevaTarea: () => void;
   onNuevoPresupuesto: () => void;
@@ -516,7 +520,7 @@ function VinculadosCards({
                     <span className="truncate font-medium">{f.a}</span>
                   )}
                   <span className="shrink-0 text-zinc-500">
-                    {f.b} {f.c && `· ${f.c}`}
+                    {[f.b, f.c].filter(Boolean).join(" · ")}
                   </span>
                 </li>
               ))}
@@ -524,6 +528,7 @@ function VinculadosCards({
           )}
         </Card>
       ))}
+      <DocumentosVinculados clienteId={clienteId} />
     </div>
   );
 }

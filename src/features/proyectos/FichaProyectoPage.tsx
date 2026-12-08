@@ -4,6 +4,7 @@ import { ArrowLeft, Euro, Files, FolderOpen, FolderPlus, FolderSymlink, Info, Li
 import { Button, Card, mensajeError, useAviso, useConfirmar } from "../../components/ui";
 import { formatFecha, formatFechaHora } from "../../lib/format";
 import { listarClientes } from "../clientes/api";
+import { DocumentosVinculados } from "../documentos/components/DocumentosVinculados";
 import { borrarProyecto, obtenerProyecto, ponerCarpeta, type CarpetaElegida } from "./api";
 import { abrirArchivo, faltaCarpeta, listarCarpeta } from "./carpeta";
 import { Archivos } from "./components/Archivos";
@@ -128,7 +129,7 @@ export function FichaProyectoPage() {
           <p className="mt-2">
             {carpeta?.modo === "app" && !falta && "Su carpeta, con todos sus archivos, irá a la Papelera de Windows. "}
             {carpeta?.modo === "externa" && "La carpeta vinculada no se toca. "}
-            Los presupuestos y facturas se conservan.
+            Los presupuestos, facturas y documentos se conservan.
           </p>
         </>
       ),
@@ -248,6 +249,7 @@ export function FichaProyectoPage() {
               )}
               {botonesCarpeta}
             </Card>
+            <DocumentosVinculados proyectoId={p.id} clienteId={p.cliente_id ?? undefined} />
           </div>
         </div>
       )}

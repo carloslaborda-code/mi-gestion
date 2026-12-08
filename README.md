@@ -5,7 +5,7 @@
 <h1 align="center">Mi Gestión</h1>
 
 <p align="center">
-  App de escritorio para autónomos y pequeños negocios: clientes, proyectos, tareas, presupuestos, facturas y números del mes.<br>
+  App de escritorio para autónomos y pequeños negocios: clientes, proyectos, tareas, presupuestos, facturas, documentos y números del mes.<br>
   Todo en tu ordenador, sin internet, sin cuentas y sin cuotas.
 </p>
 
@@ -31,9 +31,10 @@
 | Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. Gráfica de facturación y MRR de los últimos 12 meses, con vista de tabla. |
 | Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos, logo y colores, en tres plantillas (Estudio, Editorial y Minimal) que editas sobre la propia hoja; cada presupuesto elige plantilla, introducción, imagen de portada y hojas adicionales (portada, sobre mí, condiciones y firma); vista previa. |
 | Facturas | ✅ | Registro interno (no es un programa de facturación: ver aviso Verifactu en la app). Convertir un presupuesto aceptado en factura y crear su cuota recurrente; cuotas mensuales con aviso de las que toca cobrar y borrador en un clic; numeración F-aaaa-nnn al emitir; pendiente, vencida (a 30 días) y cobrada. |
+| Documentos | ✅ | Archivo de contratos, impuestos, seguros y otros papeles por categorías editables; título, fecha, caducidad, etiquetas, notas, cliente y proyecto; miniaturas, vista previa de PDF e imágenes, filtros por año, cliente y proyecto, y aviso de duplicados. El Panel avisa de lo que caduca. |
 | Ajustes y copias | ✅ | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF), objetivos del panel, copia diaria automática del SQLite en la carpeta que elijas (por ejemplo, OneDrive) y exportar/importar todo en JSON. |
 
-**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, un proyecto en Proyectos, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas) · `Ctrl+S` guarda el presupuesto abierto.
+**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, un proyecto en Proyectos, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas, guardar documentos en Documentos) · `Ctrl+S` guarda el presupuesto abierto.
 
 **En los archivos de un proyecto:** flechas para moverte · `Intro` abre · `Retroceso` sube una carpeta · `Espacio` vista previa · `F2` cambia el nombre · `Supr` borra.
 
@@ -45,6 +46,12 @@
 - **Carpeta vinculada:** la app trabaja sobre tus archivos originales. Al borrar el proyecto, la carpeta no se toca. En otro ordenador hay que volver a vincularla.
 - Borrar un archivo lo envía a la Papelera de Windows. Borrar un proyecto envía también la carpeta que creó la app.
 - El buscador encuentra hasta 20.000 archivos de cada proyecto y se salta `node_modules`, `__pycache__`, `venv` y las carpetas que empiezan por punto.
+
+### Dónde se guardan los documentos
+
+- Se copian a `%APPDATA%\com.carlos.migestion\archivos\documentos`, en una carpeta por categoría. El original se queda donde está.
+- No salen de tu ordenador, pero **no van cifrados**: quien use tu sesión de Windows puede abrirlos.
+- Borrar un documento lo envía a la Papelera de Windows.
 
 ### Importar clientes desde CSV
 
@@ -113,7 +120,7 @@ Comprueba que todo está bien con `node -v`, `cargo --version` y `npx tauri info
 | `npm run typecheck` | Comprueba los tipos de la app y de los tests. |
 | `npm run build` | Comprueba tipos y compila el frontend. |
 | `npm run tauri build` | Genera los instaladores en `src-tauri/target/release/bundle/` (`msi/` y `nsis/`). La primera vez descarga WiX y NSIS y tarda varios minutos. |
-| `cd src-tauri; cargo test` | Tests de los comandos Rust (copias de seguridad y carpetas de proyecto). |
+| `cd src-tauri; cargo test` | Tests de los comandos Rust (copias de seguridad, carpetas de proyecto y documentos). |
 
 ## Datos
 
@@ -129,7 +136,7 @@ En **Ajustes → Copias de seguridad**:
 - **Exportar todo**: un JSON con todos los datos, legible y útil para pasarlos a otro ordenador.
 - **Importar**: sustituye todos los datos por los del JSON en una sola transacción (si algo falla, no cambia nada). Antes guarda una copia de los datos actuales en `%APPDATA%\com.carlos.migestion\copias\`.
 
-> Los archivos de los proyectos **no** van en la copia diaria ni en el JSON. Si te importan, copia tú la carpeta `archivos\proyectos` o vincula carpetas que ya estén en OneDrive.
+> Los archivos de los proyectos y los documentos **no** van en la copia diaria ni en el JSON, que solo llevan sus fichas. Para conservarlos, copia tú la carpeta `%APPDATA%\com.carlos.migestion\archivos`.
 
 **Restaurar una copia diaria (.db)**: cierra la app, renombra `mi-gestion.db` (en `%APPDATA%\com.carlos.migestion`) por si acaso, copia ahí la copia elegida con el nombre `mi-gestion.db` y vuelve a abrir la app.
 
@@ -138,7 +145,7 @@ En **Ajustes → Copias de seguridad**:
 ```
 src/
   components/   layout (barra lateral) y componentes de UI comunes
-  features/     un módulo por sección: panel, clientes, proyectos, tareas, presupuestos, facturas, ajustes
+  features/     un módulo por sección: panel, clientes, proyectos, tareas, presupuestos, facturas, documentos, ajustes
   lib/          lógica sin UI: base de datos, formatos (€, fechas), tema
   types/        tipos y catálogos compartidos (estados, sectores, orígenes...)
   test/         utilidades de test (SQLite en memoria con las migraciones reales)
@@ -146,6 +153,7 @@ src-tauri/
   migrations/   SQL versionado
   src/lib.rs    arranque de Tauri y registro de migraciones
   src/proyectos.rs  carpetas de proyecto: comprueba que ninguna ruta se salga de ellas
+  src/documentos.rs  guardar y mover documentos
 scripts/        utilidades (lanzador de tests)
 ```
 

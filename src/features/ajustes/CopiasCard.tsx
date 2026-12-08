@@ -29,6 +29,7 @@ const NOMBRES: Record<string, string> = {
   proyectos: "Proyectos",
   proyecto_enlaces: "Enlaces de proyectos",
   tareas: "Tareas",
+  documentos: "Documentos (solo las fichas)",
   plantillas_presupuesto: "Plantillas de presupuesto",
   recursos: "Imágenes (fichas)",
   ajustes: "Ajustes",

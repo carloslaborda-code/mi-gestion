@@ -10,6 +10,7 @@ import { PresupuestosPage } from "./features/presupuestos/PresupuestosPage";
 import { EditorPresupuestoPage } from "./features/presupuestos/EditorPresupuestoPage";
 import { EditorPlantillaPage } from "./features/presupuestos/EditorPlantillaPage";
 import { FacturasPage } from "./features/facturas/FacturasPage";
+import { DocumentosPage } from "./features/documentos/DocumentosPage";
 import { AjustesPage } from "./features/ajustes/AjustesPage";
 import { ThemeProvider } from "./lib/theme";
 import { FeedbackProvider } from "./components/ui";
@@ -32,6 +33,7 @@ export default function App() {
               <Route path="presupuestos/plantillas/:id" element={<EditorPlantillaPage />} />
               <Route path="presupuestos/:id" element={<EditorPresupuestoPage />} />
               <Route path="facturas" element={<FacturasPage />} />
+              <Route path="documentos" element={<DocumentosPage />} />
               <Route path="ajustes" element={<AjustesPage />} />
               <Route path="*" element={<PanelPage />} />
             </Route>

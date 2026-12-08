@@ -45,7 +45,7 @@ function tarea(p: Partial<Tarea>): Tarea {
   };
 }
 function datos(p: Partial<DatosPanel> = {}): DatosPanel {
-  return { objetivos: OBJETIVOS, clientes: [], interacciones: [], presupuestos: [], facturas: [], recurrentes: [], tareas: [], ...p };
+  return { objetivos: OBJETIVOS, clientes: [], interacciones: [], presupuestos: [], facturas: [], recurrentes: [], tareas: [], documentos: [], ...p };
 }
 
 describe("periodos", () => {

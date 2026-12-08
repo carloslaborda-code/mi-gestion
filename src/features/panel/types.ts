@@ -1,3 +1,4 @@
+import type { Documento } from "../documentos/types";
 import type { EstadoCliente, EstadoFactura, EstadoPresupuesto, TipoInteraccion } from "../../types";
 import type { Cliente } from "../clientes/types";
 import type { Tarea } from "../tareas/types";
@@ -47,6 +48,8 @@ export interface RecurrentePanel {
   fecha_fin: string | null;
 }
 
+export type DocumentoPanel = Pick<Documento, "id" | "titulo" | "categoria" | "fecha_caducidad" | "avisar_caducidad">;
+
 /** Todo lo que necesita el panel, leído de la base de datos de una vez. */
 export interface DatosPanel {
   objetivos: Objetivos;
@@ -56,4 +59,6 @@ export interface DatosPanel {
   facturas: FacturaPanel[];
   recurrentes: RecurrentePanel[];
   tareas: Tarea[];
+  /** Documentos con fecha de caducidad. */
+  documentos: DocumentoPanel[];
 }

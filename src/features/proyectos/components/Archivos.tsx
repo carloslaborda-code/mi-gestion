@@ -1,17 +1,14 @@
 /** Explorador de la carpeta de un proyecto. */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { ArrowDown, ArrowUp, ChevronRight, Eye, FolderOpen, FolderPlus, Pencil, Trash2, Upload } from "lucide-react";
 import { Button, Card, mensajeError, useAviso, useConfirmar } from "../../../components/ui";
-import { hayModalAbierto } from "../../../components/ui/Modal";
 import { fechaHoraLocal, formatFechaHora } from "../../../lib/format";
+import { useSoltarArchivos } from "../../../lib/soltar";
 import { indexarProyecto } from "../api";
 import { abrirArchivo, copiarACarpeta, enviarAPapelera, listarCarpeta, mostrarEnExplorador, nuevaCarpeta, renombrarArchivo } from "../carpeta";
 import {
   carpetaPadre,
-  esEjecutable,
-  extension,
   formatBytes,
   migas,
   mimeVistaPrevia,
@@ -24,6 +21,7 @@ import {
 import type { Carpeta, Entrada } from "../types";
 import { IconoArchivo } from "./comun";
 import { NombreModal } from "./NombreModal";
+import { useAbrirArchivo } from "./useAbrirArchivo";
 import { VistaPreviaArchivo } from "./VistaPreviaArchivo";
 
 const COLUMNAS: { clave: ColumnaArchivos; nombre: string; clase: string }[] = [
@@ -55,6 +53,7 @@ export function Archivos({
 }) {
   const avisar = useAviso();
   const confirmar = useConfirmar();
+  const abrirConPrograma = useAbrirArchivo();
   const [entradas, setEntradas] = useState<Entrada[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [truncado, setTruncado] = useState(false);
@@ -158,39 +157,18 @@ export function Archivos({
     setCopiando(false);
     await trasCambio();
   };
-  const copiarRef = useRef(copiar);
-  copiarRef.current = copiar;
 
   const disponible = entradas !== null;
-  useEffect(() => {
-    if (!disponible) return;
-    /** Carpeta bajo el puntero, o la que está abierta. */
-    const destinoEn = (p: { x: number; y: number }) => {
-      const k = window.devicePixelRatio;
-      const fila = document.elementFromPoint(p.x / k, p.y / k)?.closest<HTMLElement>("[data-carpeta]");
-      return fila ? unirRuta(ruta, fila.dataset.carpeta!) : ruta;
-    };
-    let fin = false;
-    let dejar: (() => void) | undefined;
-    getCurrentWebview()
-      .onDragDropEvent(({ payload: p }) => {
-        if (fin) return;
-        if (p.type === "leave" || hayModalAbierto()) setSobre(null);
-        else if (p.type === "drop") {
-          setSobre(null);
-          copiarRef.current(p.paths, destinoEn(p.position));
-        } else setSobre(destinoEn(p.position));
-      })
-      .then((f) => {
-        if (fin) f();
-        else dejar = f;
-      })
-      .catch((e) => console.error("No se pueden recibir archivos arrastrados:", e));
-    return () => {
-      fin = true;
-      dejar?.();
-    };
-  }, [disponible, ruta]);
+  /** Carpeta bajo el puntero, o la que está abierta. */
+  const destinoEn = (bajo: Element) => {
+    const fila = bajo.closest<HTMLElement>("[data-carpeta]");
+    return fila ? unirRuta(ruta, fila.dataset.carpeta!) : ruta;
+  };
+  useSoltarArchivos({
+    activo: disponible,
+    onSobre: (bajo) => setSobre(bajo && destinoEn(bajo)),
+    onSoltar: (rutas, bajo) => copiar(rutas, destinoEn(bajo)),
+  });
 
   const anadir = () =>
     hacer(async () => {
@@ -198,19 +176,7 @@ export function Archivos({
       if (r) await copiar(r, ruta);
     });
 
-  const abrir = async (e: Entrada) => {
-    if (e.carpeta) return onIr(unirRuta(ruta, e.nombre));
-    if (
-      esEjecutable(e.nombre) &&
-      !(await confirmar({
-        titulo: "Abrir un programa",
-        mensaje: `Windows puede ejecutar «${e.nombre}» en lugar de enseñarlo, porque es un .${extension(e.nombre)}. Ábrelo solo si sabes de dónde viene.`,
-        confirmar: "Abrir",
-      }))
-    )
-      return;
-    hacer(() => abrirArchivo(c, unirRuta(ruta, e.nombre)));
-  };
+  const abrir = (e: Entrada) => (e.carpeta ? onIr(unirRuta(ruta, e.nombre)) : abrirConPrograma(c, unirRuta(ruta, e.nombre)));
 
   const borrar = async (e: Entrada) => {
     const que = e.carpeta ? `la carpeta «${e.nombre}» y todo lo que contiene` : `«${e.nombre}»`;

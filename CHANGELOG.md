@@ -10,8 +10,10 @@
 - **Proyectos:** sección propia con cliente, tipo, fechas, etiquetas y enlaces, en rejilla o lista. Cada proyecto puede tener su carpeta, creada por la app con las subcarpetas que elijas en Ajustes o vinculada a una que ya tengas.
 - **Archivos del proyecto:** explorador con vista previa de imágenes y PDF. Copia lo que arrastras desde Windows, abre, cambia el nombre, crea carpetas y borra a la Papelera. En una carpeta vinculada, borrar pide confirmación dos veces.
 - **Dinero del proyecto:** presupuestos y facturas se pueden asignar a un proyecto, que suma lo facturado y lo cobrado.
-- `Ctrl+K` encuentra también proyectos y archivos.
-- Los archivos de los proyectos no van en la copia diaria ni en la exportación JSON.
+- **Documentos:** guarda contratos, impuestos, seguros y otros papeles por categorías que puedes editar, con etiquetas, notas, cliente y proyecto. Miniaturas y vista previa de PDF e imágenes, buscador, filtros y aviso si el archivo ya estaba guardado.
+- **Caducidades:** el Panel avisa de los documentos caducados o que caducan en los próximos 30 días. El aviso se puede quitar en cada documento.
+- `Ctrl+K` encuentra también proyectos, documentos y archivos.
+- Los archivos de los proyectos y los documentos no van en la copia diaria ni en la exportación JSON, que solo llevan sus fichas.
 - **Colores de marca** en Ajustes → Tus datos.
 - El logo se guarda con más resolución y en un archivo aparte (`archivos/recursos/`). La exportación JSON lo incluye; la copia diaria, todavía no. Las imágenes de plantillas y portadas aún no van en ninguna de las dos.
 - Arreglado: los filtros de Clientes ocupaban una línea cada uno y los avisos largos se salían de su recuadro.
