@@ -1,7 +1,8 @@
 /** Lógica de tareas sin UI ni base de datos (se prueba con Vitest). */
 import type { EstadoTarea, Prioridad } from "../../types";
 import { diasSemana, esMesValido, finSemana, mesDe } from "../../lib/fechas";
-import { COLORES_PROYECTO, type PlanArchivo, type Tarea, type TareaDatos } from "./types";
+import { COLORES_PROYECTO } from "../proyectos/types";
+import type { PlanArchivo, Tarea, TareaDatos } from "./types";
 
 const RANGO_ESTADO: Record<EstadoTarea, number> = { en_curso: 0, pendiente: 1, hecha: 2 };
 const RANGO_PRIORIDAD: Record<Prioridad, number> = { alta: 0, media: 1, baja: 2 };

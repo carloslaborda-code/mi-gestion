@@ -44,6 +44,7 @@ export interface Presupuesto {
   intro: string | null;
   /** Hojas opcionales que cambian respecto a la plantilla (ver diseno/paginas.ts). */
   paginas_json: string | null;
+  proyecto_id: number | null;
 }
 
 /** Línea tal y como se edita y se calcula (sin ids de base de datos). */
@@ -74,6 +75,8 @@ export interface PresupuestoDatos {
   portada_imagen_ruta?: string | null;
   intro?: string | null;
   paginas_json?: string | null;
+  /** Sin indicar: al editar, se queda como está. */
+  proyecto_id?: number | null;
   lineas: Linea[];
 }
 

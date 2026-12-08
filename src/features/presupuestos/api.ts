@@ -4,6 +4,7 @@ import { fechaHoraLocal, hoyISO } from "../../lib/format";
 import { esUltimoNumero, parseNumero, siguienteNumero } from "../../lib/numeracion";
 import type { EstadoCliente, EstadoPresupuesto } from "../../types";
 import { cambiarEstado as cambiarEstadoCliente } from "../clientes/api";
+import { asignarPresupuesto } from "../proyectos/api";
 import { totalesPresupuesto } from "./calculos";
 import { esEditable, estaCaducado, estadoClienteTras, hayErrores, validarPresupuesto } from "./logic";
 import type {
@@ -155,9 +156,9 @@ export async function crearPresupuesto(d: PresupuestoDatos): Promise<{ id: numbe
   const numero = siguienteNumero(await numerosUsados(), "P", Number(d.fecha.slice(0, 4)));
   const r = await db.execute(
     `INSERT INTO presupuestos (numero, cliente_id, fecha, validez_dias, estado, retencion_pct, notas, condiciones, creado_en,
-                               plantilla_id, portada_imagen_ruta, intro, paginas_json)
-     VALUES ($1, $2, $3, $4, 'borrador', $5, $6, $7, $8, $9, $10, $11, $12)`,
-    [numero, d.cliente_id, d.fecha, d.validez_dias, d.retencion_pct, d.notas, d.condiciones, fechaHoraLocal(), ...camposDiseno(d)],
+                               plantilla_id, portada_imagen_ruta, intro, paginas_json, proyecto_id)
+     VALUES ($1, $2, $3, $4, 'borrador', $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+    [numero, d.cliente_id, d.fecha, d.validez_dias, d.retencion_pct, d.notas, d.condiciones, fechaHoraLocal(), ...camposDiseno(d), d.proyecto_id ?? null],
   );
   const id = r.lastInsertId as number;
   await guardarLineas(id, d.lineas);
@@ -176,6 +177,7 @@ export async function actualizarPresupuesto(id: number, d: PresupuestoDatos): Pr
      WHERE id = $11`,
     [d.cliente_id, d.fecha, d.validez_dias, d.retencion_pct, d.notas, d.condiciones, ...camposDiseno(d), id],
   );
+  if (d.proyecto_id !== undefined && d.proyecto_id !== actual.presupuesto.proyecto_id) await asignarPresupuesto(id, d.proyecto_id);
   await guardarLineas(id, d.lineas);
 }
 
@@ -223,6 +225,7 @@ export async function duplicarPresupuesto(id: number, hoy = hoyISO()): Promise<{
     portada_imagen_ruta: p.portada_imagen_ruta,
     intro: p.intro,
     paginas_json: p.paginas_json,
+    proyecto_id: p.proyecto_id,
     lineas: actual.lineas.map(({ servicio_id, concepto, cantidad, precio_unitario_cent, descuento_pct, tipo }) => ({
       servicio_id,
       concepto,

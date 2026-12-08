@@ -126,6 +126,7 @@ export function facturaDePresupuesto(p: Presupuesto, lineas: Linea[], hoy: strin
     cliente_id: p.cliente_id,
     fecha: hoy,
     concepto: unicas.map((l) => l.concepto.trim()).join("\n"),
+    proyecto_id: p.proyecto_id,
     base_cent: t.unico.base_cent,
     iva_pct: p.iva_pct,
     retencion_pct: p.retencion_pct,

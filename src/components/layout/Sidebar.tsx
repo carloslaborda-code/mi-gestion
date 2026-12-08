@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import {
   FileText,
+  FolderKanban,
   LayoutDashboard,
   ListTodo,
   Monitor,
@@ -24,6 +25,7 @@ interface Seccion {
 export const SECCIONES: Seccion[] = [
   { ruta: "/", nombre: "Panel", icono: LayoutDashboard },
   { ruta: "/clientes", nombre: "Clientes", icono: Users },
+  { ruta: "/proyectos", nombre: "Proyectos", icono: FolderKanban },
   { ruta: "/tareas", nombre: "Tareas", icono: ListTodo },
   { ruta: "/presupuestos", nombre: "Presupuestos", icono: FileText },
   { ruta: "/facturas", nombre: "Facturas", icono: Receipt },

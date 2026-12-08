@@ -1,12 +1,5 @@
 import type { EstadoTarea, Prioridad } from "../../types";
-
-export type EstadoProyecto = "activo" | "en_pausa" | "terminado";
-
-export const ESTADOS_PROYECTO: { valor: EstadoProyecto; etiqueta: string }[] = [
-  { valor: "activo", etiqueta: "Activo" },
-  { valor: "en_pausa", etiqueta: "En pausa" },
-  { valor: "terminado", etiqueta: "Terminado" },
-];
+import type { EstadoProyecto } from "../proyectos/types";
 
 export const ESTADOS_TAREA: { valor: EstadoTarea; etiqueta: string }[] = [
   { valor: "pendiente", etiqueta: "Pendiente" },
@@ -19,34 +12,6 @@ export const PRIORIDADES: { valor: Prioridad; etiqueta: string }[] = [
   { valor: "media", etiqueta: "Media" },
   { valor: "baja", etiqueta: "Baja" },
 ];
-
-/** Colores para proyectos. */
-export const COLORES_PROYECTO = [
-  "#6366f1",
-  "#0ea5e9",
-  "#10b981",
-  "#f59e0b",
-  "#ef4444",
-  "#ec4899",
-  "#8b5cf6",
-  "#64748b",
-];
-
-export interface Proyecto {
-  id: number;
-  nombre: string;
-  cliente_id: number | null;
-  estado: EstadoProyecto;
-  color: string;
-}
-
-export interface ProyectoConCuentas extends Proyecto {
-  cliente_nombre: string | null;
-  total: number;
-  pendientes: number;
-}
-
-export type ProyectoDatos = Omit<Proyecto, "id">;
 
 export interface Tarea {
   id: number;

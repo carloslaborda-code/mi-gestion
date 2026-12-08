@@ -27,6 +27,7 @@ const NOMBRES: Record<string, string> = {
   facturas: "Facturas",
   recurrentes: "Cuotas recurrentes",
   proyectos: "Proyectos",
+  proyecto_enlaces: "Enlaces de proyectos",
   tareas: "Tareas",
   plantillas_presupuesto: "Plantillas de presupuesto",
   recursos: "Imágenes (fichas)",

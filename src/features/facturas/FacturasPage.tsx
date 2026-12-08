@@ -43,7 +43,7 @@ export function FacturasPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [estado, setEstado] = useState<EstadoFactura | null>(null);
   const [texto, setTexto] = useState("");
-  const [form, setForm] = useState<{ factura?: FacturaListado; clienteId?: number } | null>(null);
+  const [form, setForm] = useState<{ factura?: FacturaListado; clienteId?: number; proyectoId?: number } | null>(null);
   const [formRec, setFormRec] = useState<{ recurrente?: RecurrenteListado; clienteId?: number } | null>(null);
   const [cobrar, setCobrar] = useState<FacturaListado | null>(null);
 
@@ -63,7 +63,7 @@ export function FacturasPage() {
     cargar();
   }, [cargar]);
 
-  // Enlaces: ?factura=ID abre una factura; ?nueva=1&cliente=ID crea una para ese cliente.
+  // Enlaces: ?factura=ID abre una factura; ?nueva=1&cliente=ID&proyecto=ID crea una.
   useEffect(() => {
     if (!facturas) return;
     const id = Number(params.get("factura"));
@@ -72,9 +72,9 @@ export function FacturasPage() {
     if (id) {
       const f = facturas.find((x) => x.id === id);
       if (f) setForm({ factura: f });
-    } else setForm({ clienteId: Number(params.get("cliente")) || undefined });
+    } else setForm({ clienteId: Number(params.get("cliente")) || undefined, proyectoId: Number(params.get("proyecto")) || undefined });
     const resto = new URLSearchParams(params);
-    ["factura", "nueva", "cliente"].forEach((k) => resto.delete(k));
+    ["factura", "nueva", "cliente", "proyecto"].forEach((k) => resto.delete(k));
     setParams(resto, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [facturas, params]);
@@ -284,7 +284,7 @@ export function FacturasPage() {
       <FacturaFormModal
         abierto={form !== null}
         factura={form?.factura}
-        inicial={form?.clienteId ? { cliente_id: form.clienteId } : undefined}
+        inicial={{ cliente_id: form?.clienteId, proyecto_id: form?.proyectoId }}
         clientes={clientes}
         onCerrar={() => setForm(null)}
         onGuardado={(r) => {

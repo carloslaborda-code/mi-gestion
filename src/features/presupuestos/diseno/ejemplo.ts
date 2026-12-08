@@ -31,6 +31,7 @@ export function presupuestoEjemplo(emisor: DatosEmisor): DatosPresupuesto {
       portada_imagen_ruta: null,
       intro: null,
       paginas_json: null,
+      proyecto_id: null,
     },
     lineas: [
       linea("Diseño y desarrollo de página web: hasta 5 secciones, adaptada a móvil", 75000, "unico"),

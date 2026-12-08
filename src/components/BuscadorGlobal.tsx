@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleCheck, CornerDownLeft, FileText, Receipt, FolderKanban, Search, UserRound, type LucideIcon } from "lucide-react";
+import { CircleCheck, CornerDownLeft, File, FileText, Receipt, FolderKanban, Search, UserRound, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 import { SECCIONES } from "./layout/Sidebar";
 import { listarClientes } from "../features/clientes/api";
@@ -10,8 +10,11 @@ import { ESTADOS_CLIENTE, etiqueta } from "../types";
 import { normalizarTexto } from "../lib/validacion";
 import { formatFecha } from "../lib/format";
 import { nombreMes } from "../lib/fechas";
-import { listarProyectos, listarTareas } from "../features/tareas/api";
-import type { ProyectoConCuentas, Tarea } from "../features/tareas/types";
+import { buscarArchivos, indexarTodos, listarProyectos } from "../features/proyectos/api";
+import { carpetaPadre, leerLista } from "../features/proyectos/logic";
+import { ESTADOS_PROYECTO, type ArchivoEncontrado, type ProyectoConCuentas } from "../features/proyectos/types";
+import { listarTareas } from "../features/tareas/api";
+import type { Tarea } from "../features/tareas/types";
 import { listarPresupuestos } from "../features/presupuestos/api";
 import { ESTADOS_PRESUPUESTO, type PresupuestoListado } from "../features/presupuestos/types";
 import { listarFacturas } from "../features/facturas/api";
@@ -35,6 +38,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
   const [proyectos, setProyectos] = useState<ProyectoConCuentas[]>([]);
   const [presupuestos, setPresupuestos] = useState<PresupuestoListado[]>([]);
   const [facturas, setFacturas] = useState<FacturaListado[]>([]);
+  const [archivos, setArchivos] = useState<ArchivoEncontrado[]>([]);
   const [activo, setActivo] = useState(0);
   const lista = useRef<HTMLUListElement>(null);
 
@@ -47,7 +51,24 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
     listarProyectos().then(setProyectos).catch(() => setProyectos([]));
     listarPresupuestos().then(setPresupuestos).catch(() => setPresupuestos([]));
     listarFacturas().then(setFacturas).catch(() => setFacturas([]));
+    indexarTodos().catch(() => {});
   }, [abierto]);
+
+  // Los archivos pueden ser miles: se buscan en la base de datos, no en memoria.
+  useEffect(() => {
+    let vigente = true;
+    const t = setTimeout(
+      () =>
+        (abierto && texto.trim().length > 1 ? buscarArchivos(texto) : Promise.resolve([]))
+          .catch(() => [])
+          .then((r) => vigente && setArchivos(r)),
+      120,
+    );
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
+  }, [abierto, texto]);
 
   const resultados = useMemo<Resultado[]>(() => {
     const t = normalizarTexto(texto);
@@ -99,15 +120,15 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
       : [];
     const pro = t
       ? proyectos
-          .filter((p) => coincide(p.nombre))
+          .filter((p) => coincide([p.nombre, ...leerLista(p.etiquetas)].join(" ")))
           .slice(0, 5)
           .map((p) => ({
             clave: `p${p.id}`,
             grupo: "Proyectos",
             titulo: p.nombre,
-            detalle: `${p.pendientes} pendientes`,
+            detalle: [p.cliente_nombre, etiqueta(ESTADOS_PROYECTO, p.estado)].filter(Boolean).join(" · "),
             icono: FolderKanban,
-            ir: `/tareas?proyecto=${p.id}`,
+            ir: `/proyectos/${p.id}`,
           }))
       : [];
     const pre = t
@@ -136,8 +157,18 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             ir: `/facturas?factura=${f.id}`,
           }))
       : [];
-    return [...cli, ...pre, ...fac, ...tar, ...pro, ...secciones];
-  }, [texto, clientes, tareas, proyectos, presupuestos, facturas]);
+    const arc = t
+      ? archivos.map((a) => ({
+          clave: `a${a.proyecto_id}/${a.ruta_relativa}`,
+          grupo: "Archivos",
+          titulo: a.nombre,
+          detalle: [a.proyecto_nombre, carpetaPadre(a.ruta_relativa)].filter(Boolean).join(" · "),
+          icono: File,
+          ir: `/proyectos/${a.proyecto_id}?${new URLSearchParams({ ver: "archivos", ruta: carpetaPadre(a.ruta_relativa), archivo: a.nombre })}`,
+        }))
+      : [];
+    return [...cli, ...pro, ...pre, ...fac, ...tar, ...arc, ...secciones];
+  }, [texto, clientes, tareas, proyectos, presupuestos, facturas, archivos]);
 
   useEffect(() => setActivo(0), [texto]);
   useEffect(() => {
@@ -187,7 +218,7 @@ export function BuscadorGlobal({ abierto, onCerrar }: { abierto: boolean; onCerr
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={tecla}
-            placeholder="Buscar clientes, presupuestos, facturas, tareas, proyectos o ir a una sección…"
+            placeholder="Buscar clientes, proyectos, archivos, presupuestos, facturas, tareas…"
             className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-zinc-400"
           />
           <kbd className="rounded border border-zinc-300 px-1.5 text-[10px] text-zinc-500 dark:border-zinc-700">Esc</kbd>

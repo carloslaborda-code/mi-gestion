@@ -1,49 +1,13 @@
-/** Acceso a datos de proyectos y tareas (SQLite). */
+/** Acceso a datos de tareas (SQLite). */
 import { getDb } from "../../lib/db";
 import type { EstadoTarea } from "../../types";
+import { crearProyecto } from "../proyectos/api";
 import type { AccionCliente, CambioOrden } from "./logic";
-import type { PlanArchivo, ProyectoConCuentas, ProyectoDatos, Tarea, TareaDatos } from "./types";
+import type { PlanArchivo, Tarea, TareaDatos } from "./types";
 
 /** Fija completada_en al pasar a "hecha" (si no la tenía) y la borra al salir. */
 const COMPLETADA = (param: string) =>
   `completada_en = CASE WHEN ${param} = 'hecha' THEN COALESCE(completada_en, datetime('now', 'localtime')) ELSE NULL END`;
-
-// ---------------------------------------------------------------- proyectos
-
-export async function listarProyectos(): Promise<ProyectoConCuentas[]> {
-  const db = await getDb();
-  return db.select<ProyectoConCuentas[]>(
-    `SELECT p.*, c.nombre_negocio AS cliente_nombre,
-            COUNT(t.id) AS total,
-            COALESCE(SUM(t.estado <> 'hecha'), 0) AS pendientes
-     FROM proyectos p
-     LEFT JOIN clientes c ON c.id = p.cliente_id
-     LEFT JOIN tareas t ON t.proyecto_id = p.id
-     GROUP BY p.id
-     ORDER BY p.estado = 'terminado', p.nombre COLLATE NOCASE`,
-  );
-}
-
-export async function guardarProyecto(d: ProyectoDatos, id?: number): Promise<number> {
-  const db = await getDb();
-  const valores = [d.nombre, d.cliente_id, d.estado, d.color];
-  if (id) {
-    await db.execute("UPDATE proyectos SET nombre = $1, cliente_id = $2, estado = $3, color = $4 WHERE id = $5", [
-      ...valores,
-      id,
-    ]);
-    return id;
-  }
-  const r = await db.execute("INSERT INTO proyectos (nombre, cliente_id, estado, color) VALUES ($1, $2, $3, $4)", valores);
-  return r.lastInsertId as number;
-}
-
-/** Borra el proyecto y TODAS sus tareas (la UI lo confirma antes). */
-export async function borrarProyecto(id: number): Promise<void> {
-  const db = await getDb();
-  await db.execute("DELETE FROM tareas WHERE proyecto_id = $1", [id]);
-  await db.execute("DELETE FROM proyectos WHERE id = $1", [id]);
-}
 
 // ---------------------------------------------------------------- tareas
 
@@ -137,7 +101,7 @@ export async function cargarPlan(plan: PlanArchivo): Promise<number> {
     throw new Error(`Ya existe un proyecto llamado «${plan.proyecto.nombre}».`);
   }
   const db = await getDb();
-  const proyectoId = await guardarProyecto({
+  const proyectoId = await crearProyecto({
     nombre: plan.proyecto.nombre,
     cliente_id: null,
     estado: "activo",

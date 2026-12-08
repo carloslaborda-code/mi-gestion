@@ -5,6 +5,7 @@ import { parseNumero } from "../../../lib/numeracion";
 import type { Cliente } from "../../clientes/types";
 import { centimosATexto } from "../../presupuestos/editor";
 import { RETENCIONES } from "../../presupuestos/types";
+import { SelectorProyecto } from "../../proyectos/components/SelectorProyecto";
 import { actualizarFactura, crearFactura, emitirFactura } from "../api";
 import { totalFactura, validarFactura, type ErroresFactura } from "../logic";
 import { TIPOS_IVA, type Factura, type FacturaDatos } from "../types";
@@ -12,6 +13,7 @@ import { opcionesClientes } from "./comun";
 
 interface Borrador {
   cliente_id: number;
+  proyecto_id: number | null;
   fecha: string;
   concepto: string;
   base: string;
@@ -38,7 +40,7 @@ export function FacturaFormModal({
   onGuardado: (r: { id: number; numero: string | null }) => void;
 }) {
   const avisar = useAviso();
-  const [d, setD] = useState<Borrador>({ cliente_id: 0, fecha: hoyISO(), concepto: "", base: "", iva_pct: 21, retencion_pct: 0 });
+  const [d, setD] = useState<Borrador>({ cliente_id: 0, proyecto_id: null, fecha: hoyISO(), concepto: "", base: "", iva_pct: 21, retencion_pct: 0 });
   const [errores, setErrores] = useState<ErroresFactura>({});
   const [guardando, setGuardando] = useState(false);
 
@@ -48,6 +50,7 @@ export function FacturaFormModal({
     const origen = factura ?? inicial;
     setD({
       cliente_id: origen?.cliente_id ?? 0,
+      proyecto_id: origen?.proyecto_id ?? null,
       fecha: origen?.fecha ?? hoyISO(),
       concepto: origen?.concepto ?? "",
       base: origen?.base_cent ? centimosATexto(origen.base_cent) : "",
@@ -61,6 +64,7 @@ export function FacturaFormModal({
   const base = parseEuros(d.base);
   const datos: FacturaDatos = {
     cliente_id: d.cliente_id,
+    proyecto_id: d.proyecto_id,
     fecha: d.fecha,
     concepto: d.concepto,
     base_cent: base ?? NaN,
@@ -143,6 +147,7 @@ export function FacturaFormModal({
         <Field etiqueta="Fecha" error={errores.fecha} ayuda={emitida ? "Debe seguir en el año de su número." : undefined}>
           <Input type="date" value={d.fecha} invalido={!!errores.fecha} onChange={(e) => setD({ ...d, fecha: e.target.value })} />
         </Field>
+        <SelectorProyecto clienteId={d.cliente_id} valor={d.proyecto_id} onCambio={(proyecto_id) => setD({ ...d, proyecto_id })} className="col-span-2" />
         <Field etiqueta="Concepto" error={errores.concepto} className="col-span-2">
           <Textarea rows={3} value={d.concepto} invalido={!!errores.concepto} onChange={(e) => setD({ ...d, concepto: e.target.value })} />
         </Field>

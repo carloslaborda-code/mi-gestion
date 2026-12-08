@@ -7,6 +7,7 @@ import { useTema, type Tema } from "../../lib/theme";
 import { TusDatosCard } from "./TusDatosCard";
 import { CopiasCard } from "./CopiasCard";
 import { ObjetivosCard } from "./ObjetivosCard";
+import { ProyectosCard } from "./ProyectosCard";
 
 const OPCIONES_TEMA: { valor: Tema; nombre: string }[] = [
   { valor: "claro", nombre: "Claro" },
@@ -33,6 +34,7 @@ export function AjustesPage() {
         <TusDatosCard />
         <CopiasCard />
         <ObjetivosCard />
+        <ProyectosCard />
         <Card>
           <h2 className="mb-4 flex items-center gap-2 font-semibold">
             <Palette className="h-4 w-4" /> Apariencia

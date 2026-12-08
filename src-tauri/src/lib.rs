@@ -1,3 +1,4 @@
+mod proyectos;
 mod respaldo;
 
 use tauri_plugin_sql::{Migration, MigrationKind};
@@ -48,6 +49,12 @@ fn migraciones() -> Vec<Migration> {
             sql: include_str!("../migrations/0006_plantillas_presupuesto.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 7,
+            description: "proyectos",
+            sql: include_str!("../migrations/0007_proyectos.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -62,9 +69,22 @@ pub fn run() {
                 .add_migrations(DB_URL, migraciones())
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![respaldo::copiar_base_datos,
+        .invoke_handler(tauri::generate_handler![
+            respaldo::copiar_base_datos,
             respaldo::importar_respaldo,
             respaldo::limpiar_copias,
+            proyectos::crear_carpeta_proyecto,
+            proyectos::vincular_carpeta,
+            proyectos::desvincular_carpeta,
+            proyectos::listar_carpeta,
+            proyectos::escanear_carpeta,
+            proyectos::copiar_a_carpeta,
+            proyectos::nueva_carpeta,
+            proyectos::renombrar_archivo,
+            proyectos::enviar_a_papelera,
+            proyectos::abrir_archivo,
+            proyectos::mostrar_en_explorador,
+            proyectos::leer_archivo,
         ])
         .run(tauri::generate_context!())
         .expect("error al arrancar Mi Gestión");

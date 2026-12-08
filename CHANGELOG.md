@@ -7,8 +7,14 @@
 - **Diseño de cada presupuesto:** elige la plantilla por su miniatura, escribe una introducción con variables, pon una imagen de portada propia y decide qué hojas adicionales lleva.
 - **Hojas adicionales:** portada, «Sobre mí» con trabajos y «Condiciones y firma». Si las condiciones salen en su hoja, no se repiten detrás de la tabla. Al exportar, la app avisa si quedan textos de muestra sin rellenar.
 - **Vista previa** del PDF dentro de la app, sin guardar ni exportar.
+- **Proyectos:** sección propia con cliente, tipo, fechas, etiquetas y enlaces, en rejilla o lista. Cada proyecto puede tener su carpeta, creada por la app con las subcarpetas que elijas en Ajustes o vinculada a una que ya tengas.
+- **Archivos del proyecto:** explorador con vista previa de imágenes y PDF. Copia lo que arrastras desde Windows, abre, cambia el nombre, crea carpetas y borra a la Papelera. En una carpeta vinculada, borrar pide confirmación dos veces.
+- **Dinero del proyecto:** presupuestos y facturas se pueden asignar a un proyecto, que suma lo facturado y lo cobrado.
+- `Ctrl+K` encuentra también proyectos y archivos.
+- Los archivos de los proyectos no van en la copia diaria ni en la exportación JSON.
 - **Colores de marca** en Ajustes → Tus datos.
 - El logo se guarda con más resolución y en un archivo aparte (`archivos/recursos/`). La exportación JSON lo incluye; la copia diaria, todavía no. Las imágenes de plantillas y portadas aún no van en ninguna de las dos.
+- Arreglado: los filtros de Clientes ocupaban una línea cada uno y los avisos largos se salían de su recuadro.
 - Arreglado: doble barra de desplazamiento en Ajustes y columna «Concepto» demasiado estrecha en el editor de presupuestos.
 
 ## 1.0.0 (2026-12-03)

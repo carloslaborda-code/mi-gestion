@@ -37,9 +37,9 @@ import { ClienteFormModal } from "./components/ClienteFormModal";
 import { EstadoBadge, ProximaAccion } from "./components/comun";
 import { Interacciones } from "./components/Interacciones";
 import { MensajeModal } from "./components/MensajeModal";
-import { listarProyectos } from "../tareas/api";
+import { listarProyectos } from "../proyectos/api";
+import type { Proyecto } from "../proyectos/types";
 import { TareaFormModal } from "../tareas/components/TareaFormModal";
-import type { Proyecto } from "../tareas/types";
 
 export function FichaClientePage() {
   const { id } = useParams();
@@ -264,6 +264,7 @@ export function FichaClientePage() {
           {vinculados && (
             <VinculadosCards
               v={vinculados}
+              onNuevoProyecto={() => navigate(`/proyectos?nuevo=1&cliente=${cliente.id}`)}
               onNuevoPresupuesto={() => navigate(`/presupuestos/nuevo?cliente=${cliente.id}`)}
               onNuevaFactura={() => navigate(`/facturas?nueva=1&cliente=${cliente.id}`)}
               onNuevaTarea={() =>
@@ -407,21 +408,39 @@ const ETIQUETA_ESTADO_DOC: Record<string, string> = {
   vencida: "Vencida",
   en_curso: "En curso",
   hecha: "Hecha",
+  activo: "Activo",
+  en_pausa: "En pausa",
+  terminado: "Terminado",
 };
 
 function VinculadosCards({
   v,
+  onNuevoProyecto,
   onNuevaTarea,
   onNuevoPresupuesto,
   onNuevaFactura,
 }: {
   v: Vinculados;
+  onNuevoProyecto: () => void;
   onNuevaTarea: () => void;
   onNuevoPresupuesto: () => void;
   onNuevaFactura: () => void;
 }) {
   const bloques = useMemo(
     () => [
+      {
+        titulo: "Proyectos",
+        vacio: "Sin proyectos.",
+        nueva: onNuevoProyecto,
+        etiquetaNueva: "Nuevo proyecto para este cliente",
+        filas: v.proyectos.map((p) => ({
+          id: p.id,
+          a: p.nombre,
+          b: formatFecha(p.fecha_entrega),
+          c: ETIQUETA_ESTADO_DOC[p.estado],
+          enlace: `/proyectos/${p.id}`,
+        })),
+      },
       {
         titulo: "Presupuestos",
         vacio: "Sin presupuestos.",
@@ -462,11 +481,11 @@ function VinculadosCards({
         })),
       },
     ],
-    [v, onNuevaTarea, onNuevoPresupuesto, onNuevaFactura],
+    [v, onNuevoProyecto, onNuevaTarea, onNuevoPresupuesto, onNuevaFactura],
   );
 
   return (
-    <div className="grid gap-6 md:grid-cols-3">
+    <div className="grid gap-6 md:grid-cols-2">
       {bloques.map((b) => (
         <Card key={b.titulo} className="!p-4">
           <div className="mb-2 flex items-center justify-between">

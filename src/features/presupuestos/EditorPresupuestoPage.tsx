@@ -43,6 +43,7 @@ import {
   valoresUltimoPresupuesto,
 } from "./api";
 import { importeLinea, totalesPresupuesto, type Totales } from "./calculos";
+import { SelectorProyecto } from "../proyectos/components/SelectorProyecto";
 import { BloqueDiseno, type CamposDiseno } from "./components/BloqueDiseno";
 import { EstadoPresupuestoBadge, TIPOS_COBRO } from "./components/comun";
 import { VistaPreviaModal } from "./components/VistaPreviaModal";
@@ -55,6 +56,7 @@ import { esEditable, hayErrores, validarPresupuesto, validoHasta, type ErroresPr
 import { IVA_GENERAL, RETENCIONES, type Linea, type Presupuesto, type PresupuestoDatos, type Servicio } from "./types";
 
 interface Formulario extends CamposDiseno {
+  proyecto_id: number | null;
   cliente_id: number;
   fecha: string;
   validez: string;
@@ -125,6 +127,7 @@ export function EditorPresupuestoPage() {
           portada_imagen_ruta: r.presupuesto.portada_imagen_ruta,
           intro: r.presupuesto.intro ?? "",
           paginas_json: r.presupuesto.paginas_json,
+          proyecto_id: r.presupuesto.proyecto_id,
           lineas: r.lineas.map(desdeLinea),
         });
       } else {
@@ -141,6 +144,7 @@ export function EditorPresupuestoPage() {
           portada_imagen_ruta: null,
           intro: "",
           paginas_json: null,
+          proyecto_id: Number(params.get("proyecto")) || null,
           lineas: [],
         });
       }
@@ -179,6 +183,7 @@ export function EditorPresupuestoPage() {
       portada_imagen_ruta: f.portada_imagen_ruta,
       intro: f.intro.trim() || null,
       paginas_json: f.paginas_json,
+      proyecto_id: f.proyecto_id,
       lineas: f.lineas.map(aLinea),
     };
   }, [f]);
@@ -327,6 +332,7 @@ export function EditorPresupuestoPage() {
             portada_imagen_ruta: f.portada_imagen_ruta,
             intro: campos.intro ?? null,
             paginas_json: f.paginas_json,
+            proyecto_id: f.proyecto_id,
             validez_dias: Number.isFinite(campos.validez_dias) ? campos.validez_dias : 0,
           },
           lineas: lineas.map(paraCalculo),
@@ -491,6 +497,7 @@ export function EditorPresupuestoPage() {
                   onChange={(e) => cambiar({ validez: e.target.value })}
                 />
               </Field>
+              <SelectorProyecto clienteId={f.cliente_id} valor={f.proyecto_id} onCambio={(proyecto_id) => cambiar({ proyecto_id })} className="sm:col-span-2" />
             </div>
             {clienteActual && (
               <p className="mt-2 text-xs text-zinc-500">

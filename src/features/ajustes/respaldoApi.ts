@@ -17,11 +17,11 @@ import {
   type Revision,
 } from "./respaldo";
 
-/** Tablas de datos (sin las internas de SQLite ni la de migraciones) y sus columnas. */
+/** Tablas de datos (sin las internas, la de migraciones ni el índice de archivos, que se rehace solo) y sus columnas. */
 export async function esquemaActual(): Promise<Esquema> {
   const db = await getDb();
   const tablas = await db.select<{ name: string }[]>(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name <> '_sqlx_migrations' ORDER BY name",
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%' AND name NOT IN ('_sqlx_migrations', 'proyecto_archivos') ORDER BY name",
   );
   const esquema: Esquema = {};
   for (const { name } of tablas) {

@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
 import { Button, Field, Input, Modal, Select, Textarea, mensajeError, useAviso, useConfirmar } from "../../../components/ui";
 import { mesDe } from "../../../lib/fechas";
-import { actualizarTarea, borrarTarea, crearTarea, guardarProyecto } from "../api";
+import { actualizarTarea, borrarTarea, crearTarea } from "../api";
 import { validarTarea, type ErroresTarea } from "../logic";
-import { COLORES_PROYECTO, ESTADOS_TAREA, PRIORIDADES, type Proyecto, type Tarea, type TareaDatos } from "../types";
+import { crearProyecto } from "../../proyectos/api";
+import { COLORES_PROYECTO, type Proyecto } from "../../proyectos/types";
+import { ESTADOS_TAREA, PRIORIDADES, type Tarea, type TareaDatos } from "../types";
 
 const NUEVO_PROYECTO = -1;
 
@@ -35,7 +37,7 @@ export function TareaFormModal({
   tarea?: Tarea | null;
   /** Valores iniciales al crear (proyecto, cliente, mes, fecha…). */
   inicial?: Partial<TareaDatos>;
-  proyectos: Proyecto[];
+  proyectos: Pick<Proyecto, "id" | "nombre" | "estado">[];
   clientes: { id: number; nombre_negocio: string }[];
   onCerrar: () => void;
   onGuardado: () => void;
@@ -89,7 +91,7 @@ export function TareaFormModal({
     setGuardando(true);
     try {
       if (nuevoProyecto) {
-        datos.proyecto_id = await guardarProyecto({
+        datos.proyecto_id = await crearProyecto({
           nombre: nombreProyecto.trim(),
           cliente_id: datos.cliente_id,
           estado: "activo",

@@ -2,6 +2,7 @@
 import { getDb } from "../../lib/db";
 import { fechaHoraLocal, hoyISO } from "../../lib/format";
 import { esUltimoNumero, parseNumero, siguienteNumero } from "../../lib/numeracion";
+import { asignarFactura } from "../proyectos/api";
 import { cuotasPendientes, estadoCobro, facturaDeCuota, totalFactura, validarFactura, validarRecurrente } from "./logic";
 import type {
   CuotaPendiente,
@@ -67,8 +68,9 @@ export async function crearFactura(d: FacturaDatos, emitir: boolean, hoy = hoyIS
   const estado = emitir ? estadoCobro({ estado: "pendiente", fecha: d.fecha }, hoy) : "borrador";
   const r = await db.execute(
     `INSERT INTO facturas (numero, cliente_id, presupuesto_id, recurrente_id, periodo, fecha, concepto,
-                           base_cent, iva_pct, retencion_pct, total_cent, estado, creado_en)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+                           base_cent, iva_pct, retencion_pct, total_cent, estado, creado_en, proyecto_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+             CASE WHEN $15 THEN $14 ELSE (SELECT proyecto_id FROM presupuestos WHERE id = $3) END)`,
     [
       numero,
       d.cliente_id,
@@ -83,6 +85,8 @@ export async function crearFactura(d: FacturaDatos, emitir: boolean, hoy = hoyIS
       totalFactura(d),
       estado,
       fechaHoraLocal(),
+      d.proyecto_id ?? null,
+      d.proyecto_id === undefined ? 0 : 1,
     ],
   );
   return { id: r.lastInsertId as number, numero };
@@ -108,6 +112,7 @@ export async function actualizarFactura(id: number, d: FacturaDatos, hoy = hoyIS
       id,
     ],
   );
+  if (d.proyecto_id !== undefined) await asignarFactura(id, d.proyecto_id);
 }
 
 /** Emite un borrador: le da el siguiente número del año de su fecha. */

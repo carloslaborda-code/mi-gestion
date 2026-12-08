@@ -6,6 +6,7 @@ let db: DbPrueba;
 vi.mock("../../lib/db", () => ({ getDb: async () => db }));
 
 const api = await import("./api");
+const proyectos = await import("../proyectos/api");
 const { moverTarea } = await import("./logic");
 
 beforeEach(() => {
@@ -26,7 +27,7 @@ const nuevaTarea = (proyecto_id: number, p: Partial<TareaDatos> = {}): TareaDato
 
 describe("api de tareas (SQLite real en memoria)", () => {
   it("crea proyectos y tareas con su orden y cuentas", async () => {
-    const p = await api.guardarProyecto({ nombre: "Plan", cliente_id: null, estado: "activo", color: "#6366f1" });
+    const p = await proyectos.crearProyecto({ nombre: "Plan", cliente_id: null, estado: "activo", color: "#6366f1" });
     await api.crearTarea(nuevaTarea(p, { titulo: "A" }));
     await api.crearTarea(nuevaTarea(p, { titulo: "B" }));
     await api.crearTarea(nuevaTarea(p, { titulo: "C", estado: "hecha" }));
@@ -41,12 +42,12 @@ describe("api de tareas (SQLite real en memoria)", () => {
     expect(ts[0].creado_en).toBeTruthy();
     expect(ts[2].completada_en).toBeTruthy();
 
-    const [proy] = await api.listarProyectos();
+    const [proy] = await proyectos.listarProyectos();
     expect(proy).toMatchObject({ total: 3, pendientes: 2 });
   });
 
   it("marca y desmarca como hecha guardando cuándo", async () => {
-    const p = await api.guardarProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
+    const p = await proyectos.crearProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
     const id = await api.crearTarea(nuevaTarea(p));
     await api.cambiarEstadoTarea(id, "hecha");
     let [t] = await api.listarTareas();
@@ -58,7 +59,7 @@ describe("api de tareas (SQLite real en memoria)", () => {
   });
 
   it("aplica el orden del Kanban", async () => {
-    const p = await api.guardarProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
+    const p = await proyectos.crearProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
     const a = await api.crearTarea(nuevaTarea(p, { titulo: "A" }));
     await api.crearTarea(nuevaTarea(p, { titulo: "B" }));
     const c = await api.crearTarea(nuevaTarea(p, { titulo: "C" }));
@@ -68,7 +69,7 @@ describe("api de tareas (SQLite real en memoria)", () => {
   });
 
   it("al editar y cambiar de estado la tarea va al final de la nueva columna", async () => {
-    const p = await api.guardarProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
+    const p = await proyectos.crearProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
     await api.crearTarea(nuevaTarea(p, { estado: "en_curso" }));
     const id = await api.crearTarea(nuevaTarea(p));
     await api.actualizarTarea(id, nuevaTarea(p, { titulo: "Editada", estado: "en_curso" }));
@@ -77,11 +78,11 @@ describe("api de tareas (SQLite real en memoria)", () => {
   });
 
   it("borrar un proyecto borra sus tareas", async () => {
-    const p = await api.guardarProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
+    const p = await proyectos.crearProyecto({ nombre: "P", cliente_id: null, estado: "activo", color: "#000000" });
     await api.crearTarea(nuevaTarea(p));
-    await api.borrarProyecto(p);
+    await proyectos.borrarProyecto(p);
     expect(await api.listarTareas()).toEqual([]);
-    expect(await api.listarProyectos()).toEqual([]);
+    expect(await proyectos.listarProyectos()).toEqual([]);
   });
 
   it("carga un plan una sola vez", async () => {

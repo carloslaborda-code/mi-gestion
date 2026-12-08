@@ -194,6 +194,7 @@ export async function borrarInteraccion(id: number): Promise<void> {
 // ---------------------------------------------------------------- vinculados (otros módulos)
 
 export interface Vinculados {
+  proyectos: { id: number; nombre: string; estado: string; fecha_entrega: string | null }[];
   presupuestos: { id: number; numero: string; fecha: string; estado: string }[];
   facturas: { id: number; numero: string | null; fecha: string; total_cent: number; estado: string }[];
   tareas: { id: number; titulo: string; estado: string; fecha_limite: string | null }[];
@@ -201,7 +202,11 @@ export interface Vinculados {
 
 export async function vinculadosCliente(id: number): Promise<Vinculados> {
   const db = await getDb();
-  const [presupuestos, facturas, tareas] = await Promise.all([
+  const [proyectos, presupuestos, facturas, tareas] = await Promise.all([
+    db.select<Vinculados["proyectos"]>(
+      "SELECT id, nombre, estado, fecha_entrega FROM proyectos WHERE cliente_id = $1 ORDER BY estado = 'terminado', nombre COLLATE NOCASE",
+      [id],
+    ),
     db.select<Vinculados["presupuestos"]>(
       "SELECT id, numero, fecha, estado FROM presupuestos WHERE cliente_id = $1 ORDER BY fecha DESC",
       [id],
@@ -216,7 +221,7 @@ export async function vinculadosCliente(id: number): Promise<Vinculados> {
       [id],
     ),
   ]);
-  return { presupuestos, facturas, tareas };
+  return { proyectos, presupuestos, facturas, tareas };
 }
 
 // ---------------------------------------------------------------- plantillas

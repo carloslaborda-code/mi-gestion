@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, Columns3, FolderKanban, ListTodo, Plus, Upload } from "lucide-react";
 import { Button, Card, Chip, PageHeader, mensajeError, useAviso } from "../../components/ui";
 import { useAtajoNuevo } from "../../lib/atajos";
@@ -7,11 +7,12 @@ import { mesDe } from "../../lib/fechas";
 import { hoyISO } from "../../lib/format";
 import type { EstadoTarea } from "../../types";
 import { actualizarProximaAccion, listarClientes } from "../clientes/api";
-import { accionesClientes, aplicarOrden, cambiarEstadoTarea, listarProyectos, listarTareas } from "./api";
+import { listarProyectos } from "../proyectos/api";
+import type { ProyectoConCuentas } from "../proyectos/types";
+import { accionesClientes, aplicarOrden, cambiarEstadoTarea, listarTareas } from "./api";
 import { importarPlan } from "./importarPlan";
 import { moverTarea, type AccionCliente } from "./logic";
-import type { ProyectoConCuentas, Tarea, TareaDatos } from "./types";
-import { ProyectosModal } from "./components/ProyectosModal";
+import type { Tarea, TareaDatos } from "./types";
 import { TareaFormModal } from "./components/TareaFormModal";
 import { VistaAgenda } from "./components/VistaAgenda";
 import { VistaKanban } from "./components/VistaKanban";
@@ -31,6 +32,7 @@ let ocultarHechasMemoria = true;
 
 export function TareasPage() {
   const avisar = useAviso();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [tareas, setTareas] = useState<Tarea[] | null>(null);
   const [proyectos, setProyectos] = useState<ProyectoConCuentas[]>([]);
@@ -40,7 +42,6 @@ export function TareasPage() {
   const [proyecto, setProyectoState] = useState<number | null>(proyectoMemoria);
   const [ocultarHechas, setOcultarHechasState] = useState(ocultarHechasMemoria);
   const [form, setForm] = useState<{ tarea?: Tarea; inicial?: Partial<TareaDatos> } | null>(null);
-  const [gestionar, setGestionar] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -150,8 +151,8 @@ export function TareasPage() {
         descripcion="Tu plan de negocio y tus proyectos."
         acciones={
           <>
-            <Button icono={FolderKanban} onClick={() => setGestionar(true)}>
-              Proyectos
+            <Button icono={FolderKanban} onClick={() => navigate(proyecto ? `/proyectos/${proyecto}` : "/proyectos")}>
+              {proyecto ? "Ver proyecto" : "Proyectos"}
             </Button>
             <Button variante="primario" icono={Plus} onClick={() => nueva()} title="Ctrl+N">
               Nueva tarea
@@ -258,13 +259,6 @@ export function TareasPage() {
           setForm(null);
           cargar();
         }}
-      />
-      <ProyectosModal
-        abierto={gestionar}
-        proyectos={proyectos}
-        clientes={clientes}
-        onCerrar={() => setGestionar(false)}
-        onCambio={cargar}
       />
     </>
   );

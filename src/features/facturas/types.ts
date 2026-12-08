@@ -29,6 +29,7 @@ export interface Factura {
   estado: EstadoFactura;
   fecha_cobro: string | null;
   creado_en: string | null;
+  proyecto_id: number | null;
 }
 
 export interface FacturaListado extends Factura {
@@ -47,6 +48,8 @@ export interface FacturaDatos {
   presupuesto_id: number | null;
   recurrente_id: number | null;
   periodo: string | null;
+  /** Sin indicar: al crear, el de su presupuesto; al editar, se queda como está. */
+  proyecto_id?: number | null;
 }
 
 export interface Recurrente {
