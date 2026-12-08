@@ -1,12 +1,13 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const BASE =
-  "w-full rounded-lg border bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-marca-500 focus:ring-2 focus:ring-marca-500/20 dark:bg-zinc-900 dark:text-zinc-100";
+  "rounded-lg border bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none transition-colors placeholder:text-zinc-400 focus:border-marca-500 focus:ring-2 focus:ring-marca-500/20 dark:bg-zinc-900 dark:text-zinc-100";
 const BORDE_OK = "border-zinc-300 dark:border-zinc-700";
 const BORDE_ERROR = "border-red-500 dark:border-red-500";
 
 function clases(error: boolean | undefined, extra = "") {
-  return `${BASE} ${error ? BORDE_ERROR : BORDE_OK} ${extra}`;
+  // Un ancho propio sustituye al completo: juntos ganaría `w-full`.
+  return `${/(^|s)!?w-/.test(extra) ? "" : "w-full "}${BASE} ${error ? BORDE_ERROR : BORDE_OK} ${extra}`;
 }
 
 export function Field({

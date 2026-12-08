@@ -85,7 +85,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                 ) : (
                   <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 )}
-                {a.texto}
+                <span className="min-w-0 break-words">{a.texto}</span>
               </div>
             ))}
           </div>,

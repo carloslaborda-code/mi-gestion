@@ -1,7 +1,7 @@
-import { useState, type DragEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapPin } from "lucide-react";
 import { ESTADOS_CLIENTE, SECTORES, etiqueta, type EstadoCliente } from "../../../types";
+import { useArrastre } from "../../../lib/arrastre";
 import { formatEuros } from "../../../lib/format";
 import { agruparPorEstado } from "../logic";
 import type { Cliente } from "../types";
@@ -17,37 +17,29 @@ export function KanbanClientes({
 }) {
   const navigate = useNavigate();
   const grupos = agruparPorEstado(clientes);
-  const [arrastrando, setArrastrando] = useState<Cliente | null>(null);
-  const [sobre, setSobre] = useState<EstadoCliente | null>(null);
-
-  const soltar = (e: DragEvent, estado: EstadoCliente) => {
-    e.preventDefault();
-    setSobre(null);
-    const c = arrastrando;
-    setArrastrando(null);
-    if (c && c.estado !== estado) onMover(c, estado);
-  };
+  const {
+    arrastrado,
+    destino: sobre,
+    iniciar,
+  } = useArrastre<Cliente, EstadoCliente>({
+    destinoEn: (bajo, _, c) => {
+      const estado = bajo.closest<HTMLElement>("[data-columna]")?.dataset.columna as EstadoCliente | undefined;
+      return estado && estado !== c.estado ? estado : null;
+    },
+    onSoltar: onMover,
+  });
 
   return (
     <div className="flex gap-3 overflow-x-auto pb-4">
       {ESTADOS_CLIENTE.map(({ valor, etiqueta: nombre }) => {
         const lista = grupos.get(valor) ?? [];
         const total = lista.reduce((s, c) => s + c.valor_estimado_cent, 0);
-        const destino = sobre === valor && arrastrando?.estado !== valor;
         return (
           <section
             key={valor}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "move";
-              if (sobre !== valor) setSobre(valor);
-            }}
-            onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) setSobre(null);
-            }}
-            onDrop={(e) => soltar(e, valor)}
+            data-columna={valor}
             className={`flex w-64 shrink-0 flex-col rounded-xl border p-2 transition-colors ${
-              destino
+              sobre === valor
                 ? "border-marca-400 bg-marca-50 dark:border-marca-500/60 dark:bg-marca-500/10"
                 : "border-zinc-200 bg-zinc-100/70 dark:border-zinc-800 dark:bg-zinc-900/50"
             }`}
@@ -65,19 +57,10 @@ export function KanbanClientes({
               {lista.map((c) => (
                 <article
                   key={c.id}
-                  draggable
-                  onDragStart={(e) => {
-                    e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", String(c.id));
-                    setArrastrando(c);
-                  }}
-                  onDragEnd={() => {
-                    setArrastrando(null);
-                    setSobre(null);
-                  }}
+                  onPointerDown={(e) => iniciar(e, c)}
                   onClick={() => navigate(`/clientes/${c.id}`)}
                   className={`cursor-grab rounded-lg border border-zinc-200 bg-white p-3 shadow-sm transition hover:border-zinc-300 hover:shadow active:cursor-grabbing dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-zinc-600 ${
-                    arrastrando?.id === c.id ? "opacity-40" : ""
+                    arrastrado?.id === c.id ? "opacity-40" : ""
                   } ${c.archivado ? "opacity-55" : ""}`}
                 >
                   <p className="truncate text-sm font-medium">{c.nombre_negocio}</p>
