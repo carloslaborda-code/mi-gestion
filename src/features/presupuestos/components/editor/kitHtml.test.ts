@@ -39,7 +39,7 @@ describe("los elementos se pintan también en el editor", () => {
   const esperado = {
     logo: "Estudio Nómada",
     imagen: `src="${IMAGEN}"`,
-    texto: "Escribe aquí",
+    texto: "[Escribe aquí]",
     forma: "background-color:#4338ca",
     datosEmisor: "NIF 12345678Z",
     datosCliente: "Cafetería Sol y Sombra",
@@ -57,7 +57,7 @@ describe("los elementos se pintan también en el editor", () => {
   });
 
   it("el contenido del presupuesto es el del PDF", () => {
-    const h = renderToStaticMarkup(createElement(ContenidoPresupuesto, { datos, ctx }));
+    const h = renderToStaticMarkup(createElement(ContenidoPresupuesto, { datos: ctx.datos, ctx }));
     for (const t of ["Pago único", "Sesión de fotos de producto", "Base imponible", "Total al mes", "Condiciones"]) expect(h).toContain(t);
     expect(h).toContain("padding-left:8px");
     expect(h).toContain("line-height:1.15em");

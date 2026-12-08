@@ -1,5 +1,6 @@
 /** Acceso a datos de las plantillas de presupuesto (SQLite). */
 import { getDb } from "../../../lib/db";
+import { borrarArchivo } from "../../../lib/archivos";
 import { fechaHoraLocal } from "../../../lib/format";
 import { leerDiseno, validarDiseno, type Diseno } from "./esquema";
 import { SERIES } from "./series";
@@ -111,9 +112,13 @@ export async function marcarPredeterminada(id: number): Promise<void> {
 /** Borra una plantilla. Los presupuestos que la usaban pasan a la predeterminada. */
 export async function borrarPlantillaPresupuesto(id: number): Promise<void> {
   const db = await getDb();
-  const [p] = await db.select<{ es_predeterminada: number }[]>("SELECT es_predeterminada FROM plantillas_presupuesto WHERE id = $1", [id]);
+  const [p] = await db.select<{ es_predeterminada: number; miniatura_ruta: string | null }[]>(
+    "SELECT es_predeterminada, miniatura_ruta FROM plantillas_presupuesto WHERE id = $1",
+    [id],
+  );
   if (p?.es_predeterminada) throw new Error("No se puede borrar la plantilla predeterminada. Marca otra antes.");
   await db.execute("DELETE FROM plantillas_presupuesto WHERE id = $1", [id]);
+  if (p?.miniatura_ruta) await borrarArchivo(p.miniatura_ruta).catch(() => {});
 }
 
 /** Cuántos presupuestos han elegido esta plantilla. */

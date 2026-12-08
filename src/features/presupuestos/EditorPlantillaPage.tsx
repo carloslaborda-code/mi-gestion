@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Eye, Grid3x3, LoaderCircle, Plus, Redo2, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, Eye, FileX, Grid3x3, LoaderCircle, Plus, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import { Button, Card, Input, Select, mensajeError, useAviso } from "../../components/ui";
 import { hayModalAbierto } from "../../components/ui/Modal";
 import { guardarRecurso } from "../../lib/archivos";
@@ -34,20 +34,31 @@ import {
   ZONA,
 } from "./diseno/edicion";
 import { presupuestoEjemplo } from "./diseno/ejemplo";
-import type { Diseno } from "./diseno/esquema";
+import type { Diseno, Elemento, Margenes, NombrePagina } from "./diseno/esquema";
 import { cargarFuentesWeb } from "./diseno/fuentes";
 import { coloresDe } from "./diseno/medidas";
+import type { PaginaOpcional } from "./diseno/paginas";
 import { guardarPlantilla, obtenerPlantilla, type Plantilla } from "./diseno/plantillas";
-import { SERIES } from "./diseno/series";
+import { hojaCondiciones, hojaPortada, hojaSobreMi, SERIES } from "./diseno/series";
 
 const VOLVER = "/presupuestos?ver=plantillas";
 
-type Hoja = "portada" | "primera" | "siguientes";
-const HOJAS: { valor: Hoja; nombre: string }[] = [
+const HOJAS: { valor: NombrePagina; nombre: string }[] = [
   { valor: "portada", nombre: "Portada" },
   { valor: "primera", nombre: "Primera hoja" },
   { valor: "siguientes", nombre: "Siguientes" },
+  { valor: "sobreMi", nombre: "Sobre mí" },
+  { valor: "condiciones", nombre: "Condiciones" },
 ];
+
+const esOpcional = (h: NombrePagina): h is PaginaOpcional => h !== "primera" && h !== "siguientes";
+
+/** Con qué empieza cada hoja opcional al añadirla por primera vez. */
+const HOJA_INICIAL: Record<PaginaOpcional, { ayuda: string; crear: (m: Margenes) => Elemento[] }> = {
+  portada: { ayuda: "Una hoja entera con imagen, título y tu logo.", crear: hojaPortada },
+  sobreMi: { ayuda: "Quién eres y algunos trabajos con foto. Va detrás del presupuesto.", crear: hojaSobreMi },
+  condiciones: { ayuda: "Condiciones, forma de pago y espacio para la firma. Va al final.", crear: (m) => hojaCondiciones(m) },
+};
 
 export function EditorPlantillaPage() {
   const id = Number(useParams().id);
@@ -88,7 +99,7 @@ function Editor({ plantilla, diseno: inicial, emisor }: { plantilla: Plantilla; 
   const avisar = useAviso();
   const [nombre, setNombre] = useState(plantilla.nombre);
   const [historial, setHistorial] = useState(() => nuevoHistorial(inicial));
-  const [hoja, setHoja] = useState<Hoja>("primera");
+  const [hoja, setHoja] = useState<NombrePagina>("primera");
   const [sel, setSel] = useState<string | null>(null);
   const [panel, setPanel] = useState<"elementos" | "tema">("elementos");
   const [zoom, setZoom] = useState<Zoom>("ajustar");
@@ -104,7 +115,7 @@ function Editor({ plantilla, diseno: inicial, emisor }: { plantilla: Plantilla; 
   const imagenes = useImagenes(diseno, datos);
   const colores = coloresDe(diseno, datos.emisor);
   const serie = SERIES.find((s) => s.serie === plantilla.serie);
-  const activa = hoja !== "portada" || diseno.paginas.portada.activa;
+  const activa = !esOpcional(hoja) || diseno.paginas[hoja].activa;
 
   // Sin nombre no se puede guardar: mientras está vacío, se conserva el último.
   const [nombreValido, setNombreValido] = useState(nombre);
@@ -130,7 +141,8 @@ function Editor({ plantilla, diseno: inicial, emisor }: { plantilla: Plantilla; 
       const r = await obtenerPresupuesto(Number(id));
       const cliente = r && (await obtenerCliente(r.presupuesto.cliente_id));
       if (!r || !cliente) throw new Error("No se encontró el presupuesto.");
-      setDatos({ ...r, cliente, emisor: ejemplo.emisor });
+      // Aquí mandan las hojas de la plantilla, no las que quitó ese presupuesto.
+      setDatos({ ...r, presupuesto: { ...r.presupuesto, paginas_json: null }, cliente, emisor: ejemplo.emisor });
     } catch (e) {
       avisar(mensajeError(e), "error");
     }
@@ -181,10 +193,11 @@ function Editor({ plantilla, diseno: inicial, emisor }: { plantilla: Plantilla; 
     cambiar(cambiarElemento(diseno, hoja, e.id, { x, y }), `flechas:${e.id}`);
   };
 
-  const ponerPortada = (poner: boolean) => {
-    const { portada } = diseno.paginas;
-    const elementos = portada.elementos.length ? portada.elementos : SERIES.find((s) => s.serie === "editorial")!.crear().paginas.portada.elementos;
-    cambiar({ ...diseno, paginas: { ...diseno.paginas, portada: poner ? { activa: true, elementos } : { ...portada, activa: false } } });
+  const ponerHoja = (poner: boolean) => {
+    if (!esOpcional(hoja)) return;
+    const previos = diseno.paginas[hoja].elementos;
+    const elementos = poner && !previos.length ? HOJA_INICIAL[hoja].crear(diseno.tema.margenes) : previos;
+    cambiar({ ...diseno, paginas: { ...diseno.paginas, [hoja]: { activa: poner, elementos } } });
     setSel(null);
   };
 
@@ -315,39 +328,47 @@ function Editor({ plantilla, diseno: inicial, emisor }: { plantilla: Plantilla; 
                     setHoja(h.valor);
                     setSel(null);
                   }}
-                  className={pestana(hoja === h.valor)}
+                  className={`${pestana(hoja === h.valor)} !px-2 !text-[13px] whitespace-nowrap`}
                 >
                   {h.nombre}
                 </button>
               ))}
             </div>
-            {hoja === "portada" && activa && (
-              <Button variante="fantasma" tamano="sm" icono={Trash2} onClick={() => ponerPortada(false)} className="whitespace-nowrap">
-                Quitar portada
+            {esOpcional(hoja) && activa && (
+              <Button
+                variante="fantasma"
+                tamano="sm"
+                icono={FileX}
+                onClick={() => ponerHoja(false)}
+                title="La plantilla deja de llevar esta hoja. Su diseño se conserva y cada presupuesto la puede poner."
+                className="whitespace-nowrap"
+              >
+                Quitar hoja
               </Button>
             )}
-            <span className="flex-1" />
-            <Button
-              variante="fantasma"
-              tamano="sm"
-              icono={Grid3x3}
-              aria-pressed={rejilla}
-              title="Ajustar a la rejilla de 5 mm, los márgenes y el centro. Con Alt pulsado, mueves libremente."
-              onClick={() => setRejilla(!rejilla)}
-              className={rejilla ? "!text-marca-600 dark:!text-marca-300" : "line-through"}
-            >
-              Ajustar
-            </Button>
-            <Select
-              value={String(zoom)}
-              onChange={(e) => setZoom(e.target.value === "ajustar" ? "ajustar" : (Number(e.target.value) as Zoom))}
-              aria-label="Zoom"
-              className="!w-32 !py-1"
-            >
-              <option value="ajustar">Hoja entera</option>
-              <option value="1">100 %</option>
-              <option value="1.5">150 %</option>
-            </Select>
+            <div className="ml-auto flex items-center gap-2">
+              <Button
+                variante="fantasma"
+                tamano="sm"
+                icono={Grid3x3}
+                aria-pressed={rejilla}
+                title="Ajustar a la rejilla de 5 mm, los márgenes y el centro. Con Alt pulsado, mueves libremente."
+                onClick={() => setRejilla(!rejilla)}
+                className={rejilla ? "!text-marca-600 dark:!text-marca-300" : "line-through"}
+              >
+                Ajustar
+              </Button>
+              <Select
+                value={String(zoom)}
+                onChange={(e) => setZoom(e.target.value === "ajustar" ? "ajustar" : (Number(e.target.value) as Zoom))}
+                aria-label="Zoom"
+                className="!w-32 !py-1"
+              >
+                <option value="ajustar">Hoja entera</option>
+                <option value="1">100 %</option>
+                <option value="1.5">150 %</option>
+              </Select>
+            </div>
           </div>
           {activa ? (
             <Lienzo
@@ -368,10 +389,12 @@ function Editor({ plantilla, diseno: inicial, emisor }: { plantilla: Plantilla; 
             />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-zinc-200 text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-              Esta plantilla no lleva portada.
-              <Button variante="primario" icono={Plus} onClick={() => ponerPortada(true)}>
-                Añadir portada
+              <p className="font-medium">Esta plantilla no lleva esta hoja.</p>
+              <p>{esOpcional(hoja) && HOJA_INICIAL[hoja].ayuda}</p>
+              <Button variante="primario" icono={Plus} onClick={() => ponerHoja(true)}>
+                Añadir hoja
               </Button>
+              <p className="text-xs">Después, cada presupuesto puede quitarla.</p>
             </div>
           )}
         </div>

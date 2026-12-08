@@ -127,7 +127,7 @@ export function crearElemento(tipo: TipoElemento, id: string, opciones: { linea?
       return {
         ...en(80, 10),
         tipo,
-        props: { texto: "Escribe aquí", fuente: "texto", tam: 12, negrita: false, color: "texto", alinear: "izq", interlineado: 1.3 },
+        props: { texto: "[Escribe aquí]", fuente: "texto", tam: 12, negrita: false, color: "texto", alinear: "izq", interlineado: 1.3 },
       };
     case "imagen": {
       const p = opciones.proporcion ?? 1.5;

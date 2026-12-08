@@ -6,14 +6,17 @@
 import { Document, Image, Page, Text, View, type PageProps } from "@react-pdf/renderer";
 import { A4, type Elemento } from "../diseno/esquema";
 import { coloresDe, mmAPt } from "../diseno/medidas";
+import { conPaginas } from "../diseno/paginas";
 import { ContenidoPresupuesto, estiloHoja, pintarElementos, type DatosPdf, type Kit } from "../diseno/pintar";
 
 const kit = { Vista: View, Texto: Text, Imagen: Image } as unknown as Kit;
 
 type PropsLayout = Parameters<NonNullable<PageProps["layout"]>>[0];
 
-export function DocumentoPdf(datos: DatosPdf) {
-  const { diseno, presupuesto: p, emisor } = datos;
+export function DocumentoPdf(entrada: DatosPdf) {
+  const { presupuesto: p, emisor } = entrada;
+  const diseno = conPaginas(entrada.diseno, p.paginas_json);
+  const datos = { ...entrada, diseno };
   const { tema, paginas } = diseno;
   const colores = coloresDe(diseno, emisor);
   const ctx = { kit, tema, colores };

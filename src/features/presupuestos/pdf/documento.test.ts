@@ -7,7 +7,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DatosEmisor } from "../../ajustes/datos";
 import { presupuestoEjemplo } from "../diseno/ejemplo";
 import { TIPOS_ELEMENTO, type Diseno, type Elemento } from "../diseno/esquema";
-import { SERIES } from "../diseno/series";
+import { REMITE_A_CONDICIONES } from "../diseno/contenido";
+import { hojaPortada, hojaSobreMi, SERIES } from "../diseno/series";
 import type { DatosPdf } from "../diseno/pintar";
 import { DocumentoPdf } from "./DocumentoPdf";
 import { registrarFuentes } from "./fuentes";
@@ -99,6 +100,41 @@ describe("PDF de las plantillas de serie", () => {
       expect(todo.match(/Condición del servicio/g)).toHaveLength(70);
       expect(todo).toContain("Retención IRPF 15 %");
     }
+  });
+});
+
+describe("hojas opcionales", () => {
+  const con = (cambios: Partial<DatosPdf["presupuesto"]>) => ({ presupuesto: { ...presupuestoEjemplo(emisor).presupuesto, ...cambios } });
+  const veces = (hojas: { texto: string }[], t: string) => hojas.map((h) => h.texto.split(t).length - 1);
+
+  it.each(SERIES.map((s) => s.serie))("%s: la hoja de condiciones va al final y no repite nada", async (nombre) => {
+    const hojas = await paginas(datos(serie(nombre), con({ paginas_json: '{"condiciones":true}' })), `${nombre}-condiciones`);
+    const cero = Array(hojas.length - 1).fill(0);
+    for (const t of ["50 % al aceptar", "ES91 2100", "Acepto el presupuesto", "Firma"]) expect(veces(hojas, t), t).toEqual([...cero, 1]);
+    expect(hojas.at(-1)!.texto).toContain(`${hojas.length} / ${hojas.length}`);
+    expect(hojas.at(-1)!.texto).toContain("1.179,75 € + 36,30 €/mes");
+  });
+
+  it("unas condiciones que no caben se quedan enteras en el cuerpo", async () => {
+    const hojas = await paginas(datos(serie("estudio"), con({ paginas_json: '{"condiciones":true}', condiciones: "Condición larga.\n".repeat(120) })), "condiciones-largas");
+    expect(hojas.slice(0, -1).map((h) => h.texto).join(" ").match(/Condición larga/g)).toHaveLength(120);
+    expect(hojas.at(-1)!.texto).not.toContain("Condición larga");
+    expect(hojas.at(-1)!.texto).toContain(REMITE_A_CONDICIONES);
+  });
+
+  it("portada, introducción, Sobre mí y condiciones, en orden; el presupuesto quita las que quiera", async () => {
+    const d = serie("estudio");
+    d.paginas.portada = { activa: true, elementos: hojaPortada() };
+    d.paginas.sobreMi = { activa: true, elementos: hojaSobreMi(d.tema.margenes) };
+    d.paginas.condiciones.activa = true;
+    const intro = "Hola, {cliente}: esta es la propuesta de {fecha}.";
+    const imagenes = { logo: null, logoBlanco: null, portada: PIXEL, recursos: {} };
+    const todas = await paginas(datos(d, { ...con({ intro }), imagenes }), "todas-las-hojas");
+    expect(todas).toHaveLength(4);
+    ["Propuesta para", "Hola, Cafetería Sol y Sombra: esta", "Sobre mí", "Aceptación"].forEach((t, i) => expect(todas[i].texto).toContain(t));
+    const menos = await paginas(datos(d, con({ paginas_json: '{"portada":false,"sobreMi":false,"condiciones":false}' })), "sin-hojas");
+    expect(menos).toHaveLength(1);
+    expect(menos[0].texto).toContain("50 % al aceptar");
   });
 });
 

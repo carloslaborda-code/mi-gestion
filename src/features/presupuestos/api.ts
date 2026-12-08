@@ -146,15 +146,18 @@ function comprobar(d: PresupuestoDatos, anioNumero?: number) {
   }
 }
 
+const camposDiseno = (d: PresupuestoDatos) => [d.plantilla_id ?? null, d.portada_imagen_ruta ?? null, d.intro ?? null, d.paginas_json ?? null];
+
 /** Crea un presupuesto en borrador con el siguiente número del año de su fecha. */
 export async function crearPresupuesto(d: PresupuestoDatos): Promise<{ id: number; numero: string }> {
   comprobar(d);
   const db = await getDb();
   const numero = siguienteNumero(await numerosUsados(), "P", Number(d.fecha.slice(0, 4)));
   const r = await db.execute(
-    `INSERT INTO presupuestos (numero, cliente_id, fecha, validez_dias, estado, retencion_pct, notas, condiciones, creado_en, plantilla_id)
-     VALUES ($1, $2, $3, $4, 'borrador', $5, $6, $7, $8, $9)`,
-    [numero, d.cliente_id, d.fecha, d.validez_dias, d.retencion_pct, d.notas, d.condiciones, fechaHoraLocal(), d.plantilla_id ?? null],
+    `INSERT INTO presupuestos (numero, cliente_id, fecha, validez_dias, estado, retencion_pct, notas, condiciones, creado_en,
+                               plantilla_id, portada_imagen_ruta, intro, paginas_json)
+     VALUES ($1, $2, $3, $4, 'borrador', $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [numero, d.cliente_id, d.fecha, d.validez_dias, d.retencion_pct, d.notas, d.condiciones, fechaHoraLocal(), ...camposDiseno(d)],
   );
   const id = r.lastInsertId as number;
   await guardarLineas(id, d.lineas);
@@ -168,9 +171,10 @@ export async function actualizarPresupuesto(id: number, d: PresupuestoDatos): Pr
   comprobar(d, parseNumero(actual.presupuesto.numero)?.anio);
   const db = await getDb();
   await db.execute(
-    `UPDATE presupuestos SET cliente_id = $1, fecha = $2, validez_dias = $3, retencion_pct = $4, notas = $5, condiciones = $6, plantilla_id = $7
-     WHERE id = $8`,
-    [d.cliente_id, d.fecha, d.validez_dias, d.retencion_pct, d.notas, d.condiciones, d.plantilla_id ?? null, id],
+    `UPDATE presupuestos SET cliente_id = $1, fecha = $2, validez_dias = $3, retencion_pct = $4, notas = $5, condiciones = $6,
+                             plantilla_id = $7, portada_imagen_ruta = $8, intro = $9, paginas_json = $10
+     WHERE id = $11`,
+    [d.cliente_id, d.fecha, d.validez_dias, d.retencion_pct, d.notas, d.condiciones, ...camposDiseno(d), id],
   );
   await guardarLineas(id, d.lineas);
 }
@@ -216,6 +220,9 @@ export async function duplicarPresupuesto(id: number, hoy = hoyISO()): Promise<{
     notas: p.notas,
     condiciones: p.condiciones,
     plantilla_id: p.plantilla_id,
+    portada_imagen_ruta: p.portada_imagen_ruta,
+    intro: p.intro,
+    paginas_json: p.paginas_json,
     lineas: actual.lineas.map(({ servicio_id, concepto, cantidad, precio_unitario_cent, descuento_pct, tipo }) => ({
       servicio_id,
       concepto,

@@ -73,6 +73,73 @@ const pie = (m: Margenes, y = 280) => {
   ];
 };
 
+const imagen = (c: Caja, origen: "fija" | "portada" = "fija") => ({
+  ...caja(c),
+  tipo: "imagen" as const,
+  props: { origen, ruta: null, ajuste: "cubrir" as const, opacidad: 1, radio: 0 },
+});
+
+const tituloHoja = (m: Margenes, t: string) => [
+  texto([m.izq, 22, A4.ancho - m.izq - m.der, 13], t, { tam: 25, titulos: true, negrita: true, interlineado: 1.1 }),
+  forma([m.izq, 37, 14, 1], "secundario"),
+];
+
+/** Condiciones, forma de pago y firma. Todo sale de los datos: no hay nada que rellenar. */
+export function hojaCondiciones(m: Margenes, ...fondo: SinId<Elemento>[]): Elemento[] {
+  const ancho = A4.ancho - m.izq - m.der;
+  const hueco = 8;
+  const w = (ancho - 2 * hueco) / 3;
+  const campo = (i: number, rotulo: string) => {
+    const x = m.izq + i * (w + hueco);
+    return [forma([x, 248, w, 0.3], "texto"), texto([x, 250, w, 5], rotulo, { tam: 8, color: "textoSuave" })];
+  };
+  return capas(
+    "c",
+    ...fondo,
+    ...tituloHoja(m, "Condiciones y aceptación"),
+    texto([m.izq, 48, ancho, 120], "{condiciones}\n\n{pago}", { tam: 9.5, interlineado: 1.45 }),
+    texto([m.izq, 180, ancho, 8], "Aceptación", { tam: 13, titulos: true, negrita: true, color: "primario" }),
+    texto([m.izq, 190, ancho, 12], "Acepto el presupuesto {numero}, de fecha {fecha}, por un total de {total}.", { tam: 9.5, interlineado: 1.45 }),
+    ...campo(0, "Nombre y NIF"),
+    ...campo(1, "Fecha"),
+    ...campo(2, "Firma"),
+    ...pie(m),
+  );
+}
+
+/** Presentación y dos trabajos con pie de foto. Los textos entre corchetes son para cambiarlos. */
+export function hojaSobreMi(m: Margenes): Elemento[] {
+  const ancho = A4.ancho - m.izq - m.der;
+  const w = (ancho - 8) / 2;
+  const h = Math.round(w * 0.75);
+  const trabajo = (i: number) => {
+    const x = m.izq + i * (w + 8);
+    return [imagen([x, 126, w, h]), texto([x, 126 + h + 3, w, 10], `[Trabajo ${i + 1}: qué hiciste y para quién]`, { tam: 9, color: "textoSuave" })];
+  };
+  return capas(
+    "m",
+    ...tituloHoja(m, "Sobre mí"),
+    texto([m.izq, 48, ancho, 55], "[Preséntate en unas líneas: a qué te dedicas, tu experiencia y cómo trabajas]", { tam: 11, interlineado: 1.5 }),
+    texto([m.izq, 112, ancho, 8], "Algunos trabajos", { tam: 13, titulos: true, negrita: true, color: "primario" }),
+    ...trabajo(0),
+    ...trabajo(1),
+    ...pie(m),
+  );
+}
+
+/** Imagen grande arriba (la de cada presupuesto) y título debajo. */
+export function hojaPortada(): Elemento[] {
+  return capas(
+    "p",
+    forma([0, 0, 210, 168], "primario"),
+    imagen([0, 0, 210, 168], "portada"),
+    forma([20, 164, 34, 8], "secundario"),
+    texto([20, 186, 170, 54], "Propuesta para\n{cliente}", { tam: 42, titulos: true, negrita: true, interlineado: 1.08 }),
+    texto([20, 262, 80, 12], "{fecha}\nPresupuesto {numero}", { tam: 9.5, color: "textoSuave", interlineado: 1.45 }),
+    logo([120, 256, 70, 18], "der"),
+  );
+}
+
 function estudio(): Diseno {
   const m: Margenes = { sup: 24, inf: 24, izq: 18, der: 18 };
   return {
@@ -104,7 +171,7 @@ function estudio(): Diseno {
         ),
       },
       sobreMi: vacia,
-      condiciones: vacia,
+      condiciones: { activa: false, elementos: hojaCondiciones(m, forma([0, 0, 210, 5], "primario")) },
     },
   };
 }
@@ -116,22 +183,7 @@ function editorial(): Diseno {
     v: 1,
     tema: tema({ fuenteTitulos: "Source Serif 4", fuenteTexto: "Inter", tamTotal: 15, tabla: "minimal", totales: "alineado", margenes: m }),
     paginas: {
-      portada: {
-        activa: true,
-        elementos: capas(
-          "p",
-          forma([0, 0, 210, 168], "primario"),
-          {
-            ...caja([0, 0, 210, 168]),
-            tipo: "imagen",
-            props: { origen: "portada", ruta: null, ajuste: "cubrir", opacidad: 1, radio: 0 },
-          },
-          forma([20, 164, 34, 8], "secundario"),
-          texto([20, 186, 170, 54], "Propuesta para\n{cliente}", { tam: 42, titulos: true, negrita: true, interlineado: 1.08 }),
-          texto([20, 262, 80, 12], "{fecha}\nPresupuesto {numero}", { tam: 9.5, color: "textoSuave", interlineado: 1.45 }),
-          logo([120, 256, 70, 18], "der"),
-        ),
-      },
+      portada: { activa: true, elementos: hojaPortada() },
       primera: {
         elementos: capas(
           "e1",
@@ -149,7 +201,7 @@ function editorial(): Diseno {
         elementos: capas("s", linea, texto([30, 14, 160, 6], "{cliente}  ·  {numero}", { tam: 8, color: "textoSuave" }), ...pie(m, 279)),
       },
       sobreMi: vacia,
-      condiciones: vacia,
+      condiciones: { activa: false, elementos: hojaCondiciones(m, linea) },
     },
   };
 }
@@ -177,7 +229,7 @@ function minimal(): Diseno {
         elementos: capas("s", texto([22, 13, 166, 6], "{numero}", { tam: 8, color: "textoSuave" }), ...pie(m)),
       },
       sobreMi: vacia,
-      condiciones: vacia,
+      condiciones: { activa: false, elementos: hojaCondiciones(m) },
     },
   };
 }

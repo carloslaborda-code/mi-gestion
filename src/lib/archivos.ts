@@ -50,10 +50,30 @@ export function medidasPng(b: Uint8Array): { ancho: number; alto: number } | nul
   return { ancho: v.getUint32(16), alto: v.getUint32(20) };
 }
 
+/** Escribe un archivo en `archivos/`: primero en un temporal y luego se renombra, para no dejarlo a medias. */
+export async function escribirArchivo(ruta: string, bytes: Uint8Array): Promise<void> {
+  const destino = rutaSegura(ruta);
+  await mkdir(destino.slice(0, destino.lastIndexOf("/")), { ...EN_DATOS, recursive: true });
+  const temporal = `${destino}.${crypto.randomUUID()}.tmp`;
+  try {
+    await writeFile(temporal, bytes, EN_DATOS);
+    await rename(temporal, destino, { oldPathBaseDir: BaseDirectory.AppData, newPathBaseDir: BaseDirectory.AppData });
+  } catch (e) {
+    await remove(temporal, EN_DATOS).catch(() => {});
+    throw e;
+  }
+}
+
+/** Borra un archivo de `archivos/`. No falla si ya no está. */
+export async function borrarArchivo(ruta: string): Promise<void> {
+  const destino = rutaSegura(ruta);
+  if (await exists(destino, EN_DATOS)) await remove(destino, EN_DATOS);
+}
+
 /**
  * Guarda una imagen en `archivos/recursos/` y la registra. El nombre incluye su
- * huella, así que guardar dos veces la misma imagen no la duplica. Se escribe en
- * un temporal y se renombra; si falla la base de datos, se borra el archivo.
+ * huella, así que guardar dos veces la misma imagen no la duplica. Si falla la
+ * base de datos, se borra el archivo.
  */
 export async function guardarRecurso(bytes: Uint8Array, nombre: string, mime: string): Promise<Recurso> {
   const ext = EXTENSIONES[mime];
@@ -65,17 +85,7 @@ export async function guardarRecurso(bytes: Uint8Array, nombre: string, mime: st
   const destino = rutaSegura(ruta);
 
   const yaEstaba = await exists(destino, EN_DATOS);
-  if (!yaEstaba) {
-    await mkdir(`${RAIZ}/recursos`, { ...EN_DATOS, recursive: true });
-    const temporal = `${destino}.${crypto.randomUUID()}.tmp`;
-    try {
-      await writeFile(temporal, bytes, EN_DATOS);
-      await rename(temporal, destino, { oldPathBaseDir: BaseDirectory.AppData, newPathBaseDir: BaseDirectory.AppData });
-    } catch (e) {
-      await remove(temporal, EN_DATOS).catch(() => {});
-      throw e;
-    }
-  }
+  if (!yaEstaba) await escribirArchivo(ruta, bytes);
   if (!previo) {
     const m = medidasPng(bytes);
     try {

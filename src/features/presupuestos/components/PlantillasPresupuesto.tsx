@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Copy, Palette, Star, Trash2, TriangleAlert } from "lucide-react";
+import { Copy, Palette, Star, Trash2 } from "lucide-react";
 import { Button, Card, mensajeError, useAviso, useConfirmar } from "../../../components/ui";
-import { VistaPdf } from "../../../components/VistaPdf";
 import { leerEmisor, type DatosEmisor } from "../../ajustes/datos";
-import type { DatosPresupuesto } from "../diseno/contenido";
-import { presupuestoEjemplo } from "../diseno/ejemplo";
 import {
   borrarPlantillaPresupuesto,
   duplicarPlantilla,
@@ -15,7 +12,7 @@ import {
   type Plantilla,
 } from "../diseno/plantillas";
 import { SERIES } from "../diseno/series";
-import { usePdf } from "./usePdf";
+import { Miniatura } from "./Miniatura";
 
 export function PlantillasPresupuesto() {
   const avisar = useAviso();
@@ -37,8 +34,6 @@ export function PlantillasPresupuesto() {
   useEffect(() => {
     cargar();
   }, [cargar]);
-
-  const ejemplo = useMemo(() => (emisor ? presupuestoEjemplo(emisor) : null), [emisor]);
 
   const hacer = async (fn: () => Promise<unknown>, aviso: string) => {
     try {
@@ -78,7 +73,7 @@ export function PlantillasPresupuesto() {
               aria-label={`Personalizar ${p.nombre}`}
               className="block h-80 overflow-hidden bg-zinc-200 px-10 pt-6 dark:bg-zinc-800"
             >
-              <Miniatura plantilla={p} datos={ejemplo} />
+              <Miniatura plantilla={p} emisor={emisor} className="shadow-lg" />
             </button>
             <div className="flex flex-1 flex-col gap-3 border-t border-zinc-200 p-4 dark:border-zinc-800">
               <div>
@@ -118,26 +113,5 @@ export function PlantillasPresupuesto() {
         ))}
       </div>
     </>
-  );
-}
-
-function Miniatura({ plantilla, datos }: { plantilla: Plantilla; datos: DatosPresupuesto | null }) {
-  // El diseño se vuelve a leer en cada recarga: se compara por contenido para no regenerar el PDF.
-  const json = JSON.stringify(plantilla.diseno);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const diseno = useMemo(() => plantilla.diseno, [json]);
-  const { bytes, error } = usePdf(datos, diseno);
-  if (!plantilla.diseno || error) {
-    return (
-      <span className="flex h-full flex-col items-center justify-center gap-2 pb-6 text-sm text-zinc-500">
-        <TriangleAlert className="h-5 w-5" />
-        {error ?? "Esta plantilla está dañada"}
-      </span>
-    );
-  }
-  return bytes ? (
-    <VistaPdf bytes={bytes} maxPaginas={1} claseHoja="shadow-lg" />
-  ) : (
-    <span className="block h-full animate-pulse bg-white/60 dark:bg-zinc-700/40" />
   );
 }

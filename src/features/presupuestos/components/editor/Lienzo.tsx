@@ -127,9 +127,19 @@ export function Lienzo({
   /** Píxeles de pantalla por milímetro. */
   const k = mmAPt(1) * escala;
   const colores = coloresDe(diseno, datos.emisor);
-  const { portada } = diseno.paginas;
-  const numero = { portada: 1, primera: portada.activa ? 2 : 1, siguientes: portada.activa ? 3 : 2, sobreMi: 1, condiciones: 1 }[pagina];
-  const ctx = { kit: kitHtml, tema: diseno.tema, colores, datos: { ...datos, diseno, imagenes }, pagina: numero, paginas: portada.activa ? 3 : 2 };
+  // Numeración como si el contenido ocupara dos hojas, para que «Siguientes» tenga la suya.
+  const orden = (["portada", "primera", "siguientes", "sobreMi", "condiciones"] as const).filter((n) => {
+    const p = diseno.paginas[n];
+    return !("activa" in p) || p.activa;
+  });
+  const ctx = {
+    kit: kitHtml,
+    tema: diseno.tema,
+    colores,
+    datos: { ...datos, diseno, imagenes },
+    pagina: orden.indexOf(pagina) + 1,
+    paginas: orden.length,
+  };
   const zona = cajaZona(diseno, pagina);
 
   const cajaDe = (d: Diseno, id: string | null): (Caja & { rot?: number; bloqueado?: boolean }) | null =>
@@ -235,7 +245,7 @@ export function Lienzo({
               {zona && pagina === "primera" && (
                 <div style={{ position: "absolute", left: mmAPt(zona.x), top: mmAPt(zona.y), width: mmAPt(zona.w), height: mmAPt(zona.h), overflow: "hidden" }}>
                   <div style={{ display: "flex", flexDirection: "column" }}>
-                    <ContenidoPresupuesto datos={datos} ctx={ctx} />
+                    <ContenidoPresupuesto datos={ctx.datos} ctx={ctx} />
                   </div>
                 </div>
               )}

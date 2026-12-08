@@ -88,30 +88,26 @@ export function conMargenes(d: Diseno, m: Margenes, inicio?: number): Diseno {
   };
 }
 
-/**
- * Tamaño de letra con el que un título cabe en su caja: reduce `tam` hasta un
- * 45 % si el texto es largo (nombres de cliente). Estimación por ancho medio de
- * letra, igual en el PDF y en el editor.
- */
-export function tamQueCabe(texto: string, wMm: number, hMm: number, tam: number, interlineado: number): number {
-  const [w, h] = [mmAPt(wMm), mmAPt(hMm)];
-  const cabe = (t: number) => {
-    const porLinea = Math.floor(w / (t * 0.56));
-    const lineas = texto.split("\n").reduce((total, parrafo) => {
-      let n = 1;
-      let usado = 0;
-      for (const palabra of parrafo.split(" ")) {
-        if (palabra.length > porLinea) return Infinity;
-        if (usado && usado + 1 + palabra.length > porLinea) {
-          n++;
-          usado = palabra.length;
-        } else usado += (usado ? 1 : 0) + palabra.length;
-      }
-      return total + n;
-    }, 0);
-    return lineas * t * interlineado <= h + 0.5;
-  };
-  const minimo = tam * 0.45;
-  for (let t = tam; t > minimo; t -= tam * 0.05) if (cabe(t)) return t;
+/** ¿Cabe el texto en la caja? Estimación por ancho medio de letra, igual en el PDF y en el editor. */
+export function cabeTexto(texto: string, wMm: number, hMm: number, tam: number, interlineado: number): boolean {
+  const porLinea = Math.floor(mmAPt(wMm) / (tam * 0.56));
+  const lineas = texto.split("\n").reduce((total, parrafo) => {
+    let n = 1;
+    let usado = 0;
+    for (const palabra of parrafo.split(" ")) {
+      if (palabra.length > porLinea) return Infinity;
+      if (usado && usado + 1 + palabra.length > porLinea) {
+        n++;
+        usado = palabra.length;
+      } else usado += (usado ? 1 : 0) + palabra.length;
+    }
+    return total + n;
+  }, 0);
+  return lineas * tam * interlineado <= mmAPt(hMm) + 0.5;
+}
+
+/** Tamaño de letra con el que un texto cabe en su caja. Reduce `tam` hasta `minimo` (en los títulos, un 45 %). */
+export function tamQueCabe(texto: string, wMm: number, hMm: number, tam: number, interlineado: number, minimo = tam * 0.45): number {
+  for (let t = tam; t > minimo; t -= tam * 0.05) if (cabeTexto(texto, wMm, hMm, t, interlineado)) return t;
   return minimo;
 }

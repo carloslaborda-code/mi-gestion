@@ -162,3 +162,15 @@ describe("tus datos", () => {
     expect(emisor.validarEmisor({ ...(await emisor.leerEmisor()), nif: "123" }).nif).toBeTruthy();
   });
 });
+
+describe("diseño del presupuesto", () => {
+  it("guarda, cambia, duplica y vacía la introducción, la imagen y las hojas", async () => {
+    const campos = { intro: "Hola {cliente}", portada_imagen_ruta: "recursos/a.png", paginas_json: '{"portada":false}' };
+    const { id } = await api.crearPresupuesto(datos(campos));
+    expect((await api.obtenerPresupuesto(id))!.presupuesto).toMatchObject(campos);
+    const copia = await api.duplicarPresupuesto(id, "2027-02-01");
+    await api.actualizarPresupuesto(id, datos({ intro: "Otra" }));
+    expect((await api.obtenerPresupuesto(id))!.presupuesto).toMatchObject({ intro: "Otra", portada_imagen_ruta: null, paginas_json: null });
+    expect((await api.obtenerPresupuesto(copia.id))!.presupuesto).toMatchObject(campos);
+  });
+});

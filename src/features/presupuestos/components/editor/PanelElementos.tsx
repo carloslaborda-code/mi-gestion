@@ -1,5 +1,5 @@
 /** Añadir elementos, propiedades de lo seleccionado y lista de capas. */
-import { useRef, type ReactNode, type RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import {
   ArrowDown,
   ArrowDownToLine,
@@ -23,8 +23,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button, Field, Input, Textarea } from "../../../../components/ui";
-import { IMAGENES_ADMITIDAS } from "../../../../lib/imagen";
-import { VARIABLES } from "../../diseno/contenido";
 import {
   borrarElemento,
   buscarElemento,
@@ -39,6 +37,8 @@ import {
   type Orden,
 } from "../../diseno/edicion";
 import type { Colores, Diseno, Elemento, NombrePagina, TipoElemento } from "../../diseno/esquema";
+import { BotonesVariables } from "../BotonesVariables";
+import { ElegirImagen } from "../ElegirImagen";
 import { CampoAlinear, CampoColor, CampoNumero, Deslizador, Opciones, Seccion } from "./campos";
 
 const TIPOS: Record<TipoElemento, { nombre: string; icono: LucideIcon }> = {
@@ -180,28 +180,6 @@ function Interruptor({ activo, nombre, onClick, children }: { activo: boolean; n
   );
 }
 
-function ElegirImagen({ onElegir, className, disabled, children }: { onElegir: (f: File) => void; className: string; disabled?: boolean; children: ReactNode }) {
-  const campo = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button type="button" disabled={disabled} className={className} onClick={() => campo.current?.click()}>
-        {children}
-      </button>
-      <input
-        ref={campo}
-        type="file"
-        accept={IMAGENES_ADMITIDAS}
-        hidden
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = "";
-          if (f) onElegir(f);
-        }}
-      />
-    </>
-  );
-}
-
 function Propiedades({ e, diseno, pagina, colores, onSel, onCambio, onImagen, onDuplicar, campoTexto }: Props & { e: Elemento }) {
   const caja = (c: Partial<Pick<Elemento, "x" | "y" | "w" | "h" | "rot">>) => onCambio(cambiarElemento(diseno, pagina, e.id, c), `${e.id}:${Object.keys(c)}`);
   const props = (c: Record<string, unknown>) => onCambio(cambiarProps(diseno, pagina, e.id, c), `${e.id}:${Object.keys(c)}`);
@@ -209,17 +187,6 @@ function Propiedades({ e, diseno, pagina, colores, onSel, onCambio, onImagen, on
   const accion = (nombre: string, Icono: LucideIcon, onClick: () => void, disabled = false) => (
     <Button variante="fantasma" tamano="sm" icono={Icono} aria-label={nombre} title={nombre} onClick={onClick} disabled={disabled} className="!px-2" />
   );
-
-  const insertarVariable = (clave: string) => {
-    if (e.tipo !== "texto") return;
-    const campo = campoTexto.current;
-    const [a, b] = campo ? [campo.selectionStart, campo.selectionEnd] : [e.props.texto.length, e.props.texto.length];
-    props({ texto: `${e.props.texto.slice(0, a)}{${clave}}${e.props.texto.slice(b)}` });
-    requestAnimationFrame(() => {
-      campo?.focus();
-      campo?.setSelectionRange(a + clave.length + 2, a + clave.length + 2);
-    });
-  };
 
   return (
     <Seccion titulo={TIPOS[e.tipo].nombre}>
@@ -248,19 +215,7 @@ function Propiedades({ e, diseno, pagina, colores, onSel, onCambio, onImagen, on
               <Field etiqueta="Texto">
                 <Textarea ref={campoTexto} rows={3} maxLength={5000} value={e.props.texto} onChange={(ev) => props({ texto: ev.target.value })} />
               </Field>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {VARIABLES.map((v) => (
-                  <button
-                    key={v.clave}
-                    type="button"
-                    title={`Insertar: ${v.descripcion}`}
-                    onClick={() => insertarVariable(v.clave)}
-                    className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] hover:bg-marca-100 dark:bg-zinc-800 dark:hover:bg-marca-700"
-                  >
-                    {`{${v.clave}}`}
-                  </button>
-                ))}
-              </div>
+              <BotonesVariables campo={campoTexto} valor={e.props.texto} onCambio={(texto) => props({ texto })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <CampoNumero etiqueta="Tamaño (pt)" valor={e.props.tam} min={5} max={120} onCambio={(tam) => props({ tam })} />
@@ -292,6 +247,18 @@ function Propiedades({ e, diseno, pagina, colores, onSel, onCambio, onImagen, on
             <ElegirImagen className={`${ANADIR} w-full !flex-row justify-center !text-xs`} onElegir={(f) => onImagen(f, e.id)}>
               <ImageIcon className="h-4 w-4" /> {e.props.ruta ? "Cambiar imagen" : "Elegir imagen"}
             </ElegirImagen>
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={e.props.origen === "portada"}
+                onChange={(ev) => props({ origen: ev.target.checked ? "portada" : "fija" })}
+                className="mt-0.5 accent-marca-600"
+              />
+              <span>
+                Cada presupuesto puede poner la suya
+                <span className="block text-xs text-zinc-500">Si no la pone, sale la que elijas aquí.</span>
+              </span>
+            </label>
             <Opciones
               etiqueta="Encaje"
               valor={e.props.ajuste}

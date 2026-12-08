@@ -38,8 +38,11 @@ export interface Presupuesto {
   creado_en: string | null;
   /** Plantilla de diseño del PDF; null = la predeterminada. */
   plantilla_id: number | null;
+  /** Imagen propia para la portada, relativa a `archivos/`. */
   portada_imagen_ruta: string | null;
+  /** Texto antes de la tabla. Admite variables. */
   intro: string | null;
+  /** Hojas opcionales que cambian respecto a la plantilla (ver diseno/paginas.ts). */
   paginas_json: string | null;
 }
 
@@ -68,6 +71,9 @@ export interface PresupuestoDatos {
   notas: string | null;
   condiciones: string | null;
   plantilla_id?: number | null;
+  portada_imagen_ruta?: string | null;
+  intro?: string | null;
+  paginas_json?: string | null;
   lineas: Linea[];
 }
 

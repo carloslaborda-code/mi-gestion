@@ -6,9 +6,8 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Styles } from "@react-pdf/renderer";
 import { formatEuros } from "../../../lib/format";
-import { formatIban } from "../../../lib/validacion";
 import { importeLinea, totalesPresupuesto, type Totales } from "../calculos";
-import { lineasBloque, rellenar, valoresDe, type DatosPresupuesto } from "./contenido";
+import { enPaginaCondiciones, formaDePago, lineasBloque, rellenar, textoDe, valoresDe, type DatosPresupuesto } from "./contenido";
 import { type Alineacion, type ColorElemento, type Colores, type Diseno, type Elemento, type Tema } from "./esquema";
 import { mezclar, mmAPt, resolverColor, tamQueCabe, tintaSobre } from "./medidas";
 import type { Linea } from "../types";
@@ -126,19 +125,19 @@ function contenidoElemento(e: Elemento, ctx: Contexto): ReactNode {
     }
     case "texto": {
       const p = e.props;
-      const t = rellenar(p.texto, valoresDe(ctx.datos, ctx.pagina, ctx.paginas));
+      const { texto, tam } = textoDe(e, valoresDe(ctx.datos, ctx.pagina, ctx.paginas));
       return (
         <Texto
           style={{
             fontFamily: p.fuente === "titulos" ? ctx.tema.fuenteTitulos : ctx.tema.fuenteTexto,
             fontWeight: p.negrita ? 700 : 400,
-            fontSize: p.tam >= 14 ? tamQueCabe(t, e.w, e.h, p.tam, p.interlineado) : p.tam,
+            fontSize: tam,
             lineHeight: p.interlineado,
             color: resolverColor(p.color, ctx.colores),
             textAlign: TEXTO[p.alinear],
           }}
         >
-          {t}
+          {texto}
         </Texto>
       );
     }
@@ -327,10 +326,13 @@ export function estiloHoja(tema: Tema, colores: Colores) {
  * Lo que fluye por la zona de contenido: introducción, tablas, totales, notas y condiciones.
  * La separación va siempre encima: un margen al final podría crear una hoja vacía.
  */
-export function ContenidoPresupuesto({ datos, ctx }: { datos: DatosPresupuesto; ctx: Ctx }) {
+export function ContenidoPresupuesto({ datos, ctx }: { datos: DatosPresupuesto & { diseno: Diseno }; ctx: Ctx }) {
   const { Texto } = ctx.kit;
   const { presupuesto: p, lineas, emisor } = datos;
   const t = totalesPresupuesto(lineas, p.retencion_pct, p.iva_pct);
+  const yaSale = enPaginaCondiciones(datos.diseno, datos);
+  const condiciones = yaSale.condiciones ? "" : p.condiciones;
+  const pago = yaSale.pago ? "" : formaDePago(emisor);
   return (
     <>
       {p.intro && <Texto>{rellenar(p.intro, valoresDe(datos))}</Texto>}
@@ -341,10 +343,10 @@ export function ContenidoPresupuesto({ datos, ctx }: { datos: DatosPresupuesto; 
           <Texto>{p.notas}</Texto>
         </TextoLibre>
       )}
-      {(p.condiciones || emisor.iban) && (
-        <TextoLibre titulo={p.condiciones ? "Condiciones" : "Forma de pago"} ctx={ctx}>
-          {p.condiciones && <Texto>{p.condiciones}</Texto>}
-          {emisor.iban && <Texto>Pago por transferencia bancaria a {formatIban(emisor.iban)}</Texto>}
+      {(condiciones || pago) && (
+        <TextoLibre titulo={condiciones ? "Condiciones" : "Forma de pago"} ctx={ctx}>
+          {condiciones && <Texto>{condiciones}</Texto>}
+          {pago && <Texto>{pago}</Texto>}
         </TextoLibre>
       )}
     </>

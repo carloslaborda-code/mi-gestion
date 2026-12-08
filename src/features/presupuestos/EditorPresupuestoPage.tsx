@@ -43,23 +43,24 @@ import {
   valoresUltimoPresupuesto,
 } from "./api";
 import { importeLinea, totalesPresupuesto, type Totales } from "./calculos";
+import { BloqueDiseno, type CamposDiseno } from "./components/BloqueDiseno";
 import { EstadoPresupuestoBadge, TIPOS_COBRO } from "./components/comun";
 import { VistaPreviaModal } from "./components/VistaPreviaModal";
 import type { DatosPresupuesto } from "./diseno/contenido";
 import type { Diseno } from "./diseno/esquema";
+import { conPaginas, textosPendientes } from "./diseno/paginas";
 import { disenoDe, listarPlantillasPresupuesto, type Plantilla } from "./diseno/plantillas";
 import { aLinea, desdeLinea, lineaDeServicio, lineaLibre, mover, type LineaEditor } from "./editor";
 import { esEditable, hayErrores, validarPresupuesto, validoHasta, type ErroresPresupuesto } from "./logic";
 import { IVA_GENERAL, RETENCIONES, type Linea, type Presupuesto, type PresupuestoDatos, type Servicio } from "./types";
 
-interface Formulario {
+interface Formulario extends CamposDiseno {
   cliente_id: number;
   fecha: string;
   validez: string;
   retencion_pct: number;
   notas: string;
   condiciones: string;
-  plantilla_id: number | null;
   lineas: LineaEditor[];
 }
 
@@ -121,6 +122,9 @@ export function EditorPresupuestoPage() {
           notas: r.presupuesto.notas ?? "",
           condiciones: r.presupuesto.condiciones ?? "",
           plantilla_id: r.presupuesto.plantilla_id,
+          portada_imagen_ruta: r.presupuesto.portada_imagen_ruta,
+          intro: r.presupuesto.intro ?? "",
+          paginas_json: r.presupuesto.paginas_json,
           lineas: r.lineas.map(desdeLinea),
         });
       } else {
@@ -134,6 +138,9 @@ export function EditorPresupuestoPage() {
           notas: "",
           condiciones: ultimo ? (ultimo.condiciones ?? "") : CONDICIONES_INICIALES,
           plantilla_id: null,
+          portada_imagen_ruta: null,
+          intro: "",
+          paginas_json: null,
           lineas: [],
         });
       }
@@ -169,6 +176,9 @@ export function EditorPresupuestoPage() {
       notas: f.notas.trim() || null,
       condiciones: f.condiciones.trim() || null,
       plantilla_id: f.plantilla_id,
+      portada_imagen_ruta: f.portada_imagen_ruta,
+      intro: f.intro.trim() || null,
+      paginas_json: f.paginas_json,
       lineas: f.lineas.map(aLinea),
     };
   }, [f]);
@@ -263,11 +273,19 @@ export function EditorPresupuestoPage() {
       const r = await obtenerPresupuesto(guardado);
       const cliente = clientes.find((c) => c.id === r?.presupuesto.cliente_id);
       if (!r || !cliente) throw new Error("No se encontró el presupuesto o el cliente.");
+      const diseno = disenoDe(plantillas, r.presupuesto.plantilla_id);
+      const pendientes = textosPendientes(conPaginas(diseno, r.presupuesto.paginas_json));
+      if (
+        pendientes.length &&
+        !(await confirmar({
+          titulo: "Textos sin rellenar",
+          mensaje: `La plantilla todavía tiene ${pendientes.length === 1 ? "un texto" : `${pendientes.length} textos`} de muestra que saldrán tal cual en el PDF, como «${pendientes[0]}». Cámbialos en Presupuestos → Plantillas. ¿Exportar igualmente?`,
+          confirmar: "Exportar",
+        }))
+      )
+        return;
       const { exportarPdf } = await import("./pdf/exportar");
-      const ruta = await exportarPdf(
-        { presupuesto: r.presupuesto, lineas: r.lineas, cliente, emisor },
-        disenoDe(plantillas, r.presupuesto.plantilla_id),
-      );
+      const ruta = await exportarPdf({ presupuesto: r.presupuesto, lineas: r.lineas, cliente, emisor }, diseno);
       if (!ruta) return;
       const abrir = await confirmar({
         titulo: "PDF guardado",
@@ -298,9 +316,6 @@ export function EditorPresupuestoPage() {
       iva_pct: IVA_GENERAL,
       enviado_en: null,
       creado_en: null,
-      portada_imagen_ruta: null,
-      intro: null,
-      paginas_json: null,
     };
     try {
       setPrevia({
@@ -309,6 +324,9 @@ export function EditorPresupuestoPage() {
             ...(presupuesto ?? nuevo),
             ...campos,
             plantilla_id: f.plantilla_id,
+            portada_imagen_ruta: f.portada_imagen_ruta,
+            intro: campos.intro ?? null,
+            paginas_json: f.paginas_json,
             validez_dias: Number.isFinite(campos.validez_dias) ? campos.validez_dias : 0,
           },
           lineas: lineas.map(paraCalculo),
@@ -575,6 +593,8 @@ export function EditorPresupuestoPage() {
               </Field>
             </div>
           </Card>
+
+          <BloqueDiseno valor={f} plantillas={plantillas} emisor={emisor} onCambio={cambiar} />
         </fieldset>
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
@@ -595,26 +615,6 @@ export function EditorPresupuestoPage() {
               {totales.hayUnico && <BloqueTotales titulo="Pago único" t={totales.unico} mensual={false} />}
               {totales.hayMensual && <BloqueTotales titulo="Mensual" t={totales.mensual} mensual />}
             </div>
-          </Card>
-
-          <Card className="!p-4">
-            <fieldset disabled={!editable}>
-              <Field etiqueta="Diseño del PDF">
-                <Select
-                  value={f.plantilla_id ?? ""}
-                  onChange={(e) => cambiar({ plantilla_id: e.target.value ? Number(e.target.value) : null })}
-                >
-                  <option value="">Predeterminada ({plantillas.find((p) => p.es_predeterminada)?.nombre})</option>
-                  {plantillas
-                    .filter((p) => p.diseno || p.id === f.plantilla_id)
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nombre}
-                      </option>
-                    ))}
-                </Select>
-              </Field>
-            </fieldset>
           </Card>
 
           {presupuesto && (
