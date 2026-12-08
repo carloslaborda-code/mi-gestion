@@ -1,6 +1,7 @@
 /** Exportar e importar todo en JSON, y copias del archivo SQLite. */
 import { invoke } from "@tauri-apps/api/core";
 import { appConfigDir, join } from "@tauri-apps/api/path";
+import { leerImagen } from "../../lib/archivos";
 import { getDb } from "../../lib/db";
 import { fechaHoraLocal, hoyISO } from "../../lib/format";
 import {
@@ -43,6 +44,12 @@ export async function exportarDatos(ahora = fechaHoraLocal()): Promise<Respaldo>
   for (const tabla of Object.keys(esquema)) {
     // Nombre sacado de sqlite_master, no de fuera.
     tablas[tabla] = await db.select<Fila[]>(`SELECT * FROM "${tabla}" ORDER BY rowid`);
+  }
+  // El logo está en un archivo y el JSON solo lleva la base de datos: se incluye
+  // dentro de los ajustes y, al importar, la app lo vuelve a pasar a un archivo.
+  for (const a of tablas.ajustes ?? []) {
+    const logo = typeof a.logo_ruta === "string" ? await leerImagen(a.logo_ruta) : null;
+    if (logo) Object.assign(a, { logo, logo_ruta: null });
   }
   return crearRespaldo(tablas, await versionEsquema(), ahora);
 }

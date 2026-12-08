@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { FileText, Package, Plus, Search } from "lucide-react";
+import { FileText, Package, Palette, Plus, Search } from "lucide-react";
 import { Button, Card, Chip, Input, PageHeader, mensajeError, useAviso } from "../../components/ui";
 import { useAtajoNuevo } from "../../lib/atajos";
 import { formatEuros, formatFecha } from "../../lib/format";
@@ -8,16 +8,18 @@ import { normalizarTexto } from "../../lib/validacion";
 import type { EstadoPresupuesto } from "../../types";
 import { listarPresupuestos, listarServicios } from "./api";
 import { CatalogoServicios } from "./components/CatalogoServicios";
+import { PlantillasPresupuesto } from "./components/PlantillasPresupuesto";
 import { EstadoPresupuestoBadge } from "./components/comun";
 import { ESTADOS_PRESUPUESTO, type PresupuestoListado, type Servicio } from "./types";
 
-type Pestana = "presupuestos" | "catalogo";
+type Pestana = "presupuestos" | "catalogo" | "plantillas";
 
 export function PresupuestosPage() {
   const avisar = useAviso();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const pestana: Pestana = params.get("ver") === "catalogo" ? "catalogo" : "presupuestos";
+  const ver = params.get("ver");
+  const pestana: Pestana = ver === "catalogo" || ver === "plantillas" ? ver : "presupuestos";
   const [presupuestos, setPresupuestos] = useState<PresupuestoListado[] | null>(null);
   const [servicios, setServicios] = useState<Servicio[]>([]);
   const [estado, setEstado] = useState<EstadoPresupuesto | null>(null);
@@ -54,7 +56,7 @@ export function PresupuestosPage() {
     <>
       <PageHeader
         titulo="Presupuestos"
-        descripcion="Presupuestos para tus clientes y tu catálogo de servicios."
+        descripcion="Presupuestos para tus clientes, tu catálogo de servicios y el diseño del PDF."
         acciones={
           <Button variante="primario" icono={Plus} onClick={() => navigate("/presupuestos/nuevo")} title="Ctrl+N">
             Nuevo presupuesto
@@ -67,13 +69,14 @@ export function PresupuestosPage() {
           [
             { valor: "presupuestos", nombre: "Presupuestos", icono: FileText },
             { valor: "catalogo", nombre: `Catálogo (${servicios.length})`, icono: Package },
+            { valor: "plantillas", nombre: "Plantillas", icono: Palette },
           ] as const
         ).map(({ valor, nombre, icono: Icono }) => (
           <button
             key={valor}
             role="tab"
             aria-selected={pestana === valor}
-            onClick={() => setParams(valor === "catalogo" ? { ver: "catalogo" } : {}, { replace: true })}
+            onClick={() => setParams(valor === "presupuestos" ? {} : { ver: valor }, { replace: true })}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium ${
               pestana === valor
                 ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-700 dark:text-zinc-100"
@@ -86,7 +89,9 @@ export function PresupuestosPage() {
         ))}
       </div>
 
-      {pestana === "catalogo" ? (
+      {pestana === "plantillas" ? (
+        <PlantillasPresupuesto />
+      ) : pestana === "catalogo" ? (
         <CatalogoServicios servicios={servicios} onCambio={cargar} />
       ) : presupuestos && presupuestos.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 py-16 text-center">

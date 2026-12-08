@@ -11,6 +11,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
+    "prueba": "tauri dev --config src-tauri/tauri.prueba.conf.json",
     "test": "node scripts/test.mjs run",
     "test:watch": "node scripts/test.mjs watch",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
@@ -23,9 +24,11 @@
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-sql": "^2.7.0",
     "lucide-react": "^1.86.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

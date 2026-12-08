@@ -155,6 +155,8 @@ describe("tus datos", () => {
       logo: null,
       iban: null,
       texto_pie_presupuesto: "Gracias",
+      color_primario: "#4338ca",
+      color_secundario: "#ea580c",
     });
     expect(await emisor.leerEmisor()).toMatchObject({ nombre: "Carlos", nif: "12345678Z", direccion: null });
     expect(emisor.validarEmisor({ ...(await emisor.leerEmisor()), nif: "123" }).nif).toBeTruthy();

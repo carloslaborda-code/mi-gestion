@@ -36,6 +36,11 @@ export interface Presupuesto {
   condiciones: string | null;
   enviado_en: string | null;
   creado_en: string | null;
+  /** Plantilla de diseño del PDF; null = la predeterminada. */
+  plantilla_id: number | null;
+  portada_imagen_ruta: string | null;
+  intro: string | null;
+  paginas_json: string | null;
 }
 
 /** Línea tal y como se edita y se calcula (sin ids de base de datos). */
@@ -62,6 +67,7 @@ export interface PresupuestoDatos {
   retencion_pct: number;
   notas: string | null;
   condiciones: string | null;
+  plantilla_id?: number | null;
   lineas: Linea[];
 }
 

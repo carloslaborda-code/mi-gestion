@@ -28,11 +28,11 @@
 | Clientes (CRM) | ✅ | Embudo en Kanban (arrastrar tarjetas) y tabla con filtros y orden; ficha con interacciones, próxima acción, WhatsApp y llamada; plantillas de mensaje; importar y exportar CSV; archivar. |
 | Tareas | ✅ | Proyectos con color; tareas por mes, Kanban (arrastrar y reordenar) y vista «Hoy / Esta semana» que junta tareas con fecha y próximas acciones de clientes. |
 | Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. Gráfica de facturación y MRR de los últimos 12 meses, con vista de tabla. |
-| Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos y logo. |
+| Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos, logo y colores, en tres plantillas personalizables (Estudio, Editorial y Minimal) y con vista previa. |
 | Facturas | ✅ | Registro interno (no es un programa de facturación: ver aviso Verifactu en la app). Convertir un presupuesto aceptado en factura y crear su cuota recurrente; cuotas mensuales con aviso de las que toca cobrar y borrador en un clic; numeración F-aaaa-nnn al emitir; pendiente, vencida (a 30 días) y cobrada. |
 | Ajustes y copias | ✅ | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF), objetivos del panel, copia diaria automática del SQLite en la carpeta que elijas (por ejemplo, OneDrive) y exportar/importar todo en JSON. |
 
-**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas) · `Ctrl+S` guarda el presupuesto abierto.
+**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas) · `Ctrl+S` guarda el presupuesto o la plantilla abiertos.
 
 ### Importar clientes desde CSV
 
@@ -95,6 +95,7 @@ Comprueba que todo está bien con `node -v`, `cargo --version` y `npx tauri info
 | Comando | Qué hace |
 | --- | --- |
 | `npm run tauri dev` | Abre la app en modo desarrollo (recarga al guardar). La primera vez compila Rust y tarda unos minutos. |
+| `npm run prueba` | Igual, pero con una base de datos aparte (`%APPDATA%\com.carlos.migestion.prueba`). Úsalo si tienes la app instalada: `tauri dev` comparte sus datos y, si la versión en desarrollo los actualiza, la instalada ya no puede abrirlos. |
 | `npm test` | Ejecuta los tests de la lógica (Vitest). |
 | `npm run test:watch` | Tests en modo vigilancia. |
 | `npm run typecheck` | Comprueba los tipos de la app y de los tests. |
@@ -145,3 +146,5 @@ Las facturas de esta app son un **registro interno** para controlar lo que factu
 ## Licencia
 
 [MIT](LICENSE). Puedes usar, copiar, modificar y distribuir esta app libremente, también con fines comerciales, siempre que mantengas el aviso de copyright y de licencia. Se ofrece tal cual, sin garantías.
+
+Las fuentes de los PDF (Inter, Archivo, Archivo Narrow, Source Serif 4 e IBM Plex Mono) tienen licencia [SIL OFL 1.1](src/assets/fonts/); cada una lleva al lado su texto.

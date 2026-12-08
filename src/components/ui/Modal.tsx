@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-const ANCHOS = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl" } as const;
+const ANCHOS = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" } as const;
 
 /** Pila de modales abiertos: Escape solo cierra el de arriba. */
 const pila: symbol[] = [];

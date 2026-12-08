@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Trash2, UserRound } from "lucide-react";
 import { Button, Card, Field, Input, Textarea, mensajeError, useAviso } from "../../components/ui";
+import { SelectorColor } from "../presupuestos/components/SelectorColor";
 import { formatIban } from "../../lib/validacion";
 import { guardarEmisor, leerEmisor, validarEmisor, type DatosEmisor, type ErroresEmisor } from "./datos";
 
-const MAX_ANCHO = 600;
-const MAX_ALTO = 240;
+const MAX_ANCHO = 1200;
+const MAX_ALTO = 480;
 
-/** Lee una imagen y la reduce a PNG (máx. 600×240) para que la base de datos no crezca. */
+/** Lee una imagen y la reduce a PNG (máx. 1200×480), suficiente para imprimir. */
 function leerLogo(archivo: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(archivo);
@@ -139,6 +140,11 @@ export function TusDatosCard() {
             </div>
             <input ref={archivo} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden onChange={elegirLogo} />
           </div>
+        </div>
+        <div className="grid gap-4 sm:col-span-6 sm:grid-cols-4">
+          <SelectorColor etiqueta="Color principal" valor={d.color_primario} onCambio={(v) => cambiar({ color_primario: v })} />
+          <SelectorColor etiqueta="Color secundario" valor={d.color_secundario} onCambio={(v) => cambiar({ color_secundario: v })} />
+          <p className="self-end pb-2 text-xs text-zinc-500 sm:col-span-2">Los usan las plantillas de presupuesto (Presupuestos → Plantillas).</p>
         </div>
         <div className="flex justify-end sm:col-span-6">
           <Button variante="primario" type="submit" disabled={!sucio}>

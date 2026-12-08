@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.1.0 (en desarrollo)
+
+- **Plantillas de presupuesto:** tres diseños de PDF (Estudio, Editorial y Minimal) que puedes personalizar (colores, tipografía, tabla, totales y márgenes) y duplicar. Una es la predeterminada y cada presupuesto puede usar otra. Los presupuestos que ya tenías salen ahora con la predeterminada.
+- **Vista previa** del PDF dentro de la app, sin guardar ni exportar.
+- **Colores de marca** en Ajustes → Tus datos.
+- El logo se guarda con más resolución y en un archivo aparte (`archivos/recursos/`). La exportación JSON lo incluye; la copia diaria, todavía no.
+- Arreglado: doble barra de desplazamiento en Ajustes y columna «Concepto» demasiado estrecha en el editor de presupuestos.
+
 ## 1.0.0 (2026-12-03)
 
 Primera versión.

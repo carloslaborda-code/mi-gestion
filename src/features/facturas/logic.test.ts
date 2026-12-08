@@ -112,6 +112,10 @@ describe("desde un presupuesto aceptado", () => {
     condiciones: null,
     enviado_en: null,
     creado_en: null,
+    plantilla_id: null,
+    portada_imagen_ruta: null,
+    intro: null,
+    paginas_json: null,
   };
   const l = (concepto: string, cent: number, tipo: Linea["tipo"], descuento_pct = 0): Linea => ({
     servicio_id: null,

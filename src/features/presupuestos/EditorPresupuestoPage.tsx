@@ -7,6 +7,7 @@ import {
   ArrowUp,
   Check,
   Copy,
+  Eye,
   FileDown,
   Lock,
   Plus,
@@ -43,9 +44,13 @@ import {
 } from "./api";
 import { importeLinea, totalesPresupuesto, type Totales } from "./calculos";
 import { EstadoPresupuestoBadge, TIPOS_COBRO } from "./components/comun";
+import { VistaPreviaModal } from "./components/VistaPreviaModal";
+import type { DatosPresupuesto } from "./diseno/contenido";
+import type { Diseno } from "./diseno/esquema";
+import { disenoDe, listarPlantillasPresupuesto, type Plantilla } from "./diseno/plantillas";
 import { aLinea, desdeLinea, lineaDeServicio, lineaLibre, mover, type LineaEditor } from "./editor";
 import { esEditable, hayErrores, validarPresupuesto, validoHasta, type ErroresPresupuesto } from "./logic";
-import { RETENCIONES, type Linea, type Presupuesto, type PresupuestoDatos, type Servicio } from "./types";
+import { IVA_GENERAL, RETENCIONES, type Linea, type Presupuesto, type PresupuestoDatos, type Servicio } from "./types";
 
 interface Formulario {
   cliente_id: number;
@@ -54,6 +59,7 @@ interface Formulario {
   retencion_pct: number;
   notas: string;
   condiciones: string;
+  plantilla_id: number | null;
   lineas: LineaEditor[];
 }
 
@@ -87,11 +93,14 @@ export function EditorPresupuestoPage() {
   const [noEncontrado, setNoEncontrado] = useState(false);
   const [vinculos, setVinculos] = useState<Awaited<ReturnType<typeof vinculosPresupuesto>>>({ facturas: [], recurrentes: [] });
   const [convertir, setConvertir] = useState<FacturaDatos | null>(null);
+  const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
+  const [previa, setPrevia] = useState<{ datos: DatosPresupuesto; diseno: Diseno } | null>(null);
   const [crearCuota, setCrearCuota] = useState<RecurrenteDatos | null>(null);
 
   const cargar = useCallback(async () => {
     try {
-      const [c, s, e] = await Promise.all([listarClientes(), listarServicios(), leerEmisor()]);
+      const [c, s, e, pl] = await Promise.all([listarClientes(), listarServicios(), leerEmisor(), listarPlantillasPresupuesto()]);
+      setPlantillas(pl);
       setClientes(c);
       setServicios(s);
       setEmisor(e);
@@ -111,6 +120,7 @@ export function EditorPresupuestoPage() {
           retencion_pct: r.presupuesto.retencion_pct,
           notas: r.presupuesto.notas ?? "",
           condiciones: r.presupuesto.condiciones ?? "",
+          plantilla_id: r.presupuesto.plantilla_id,
           lineas: r.lineas.map(desdeLinea),
         });
       } else {
@@ -123,6 +133,7 @@ export function EditorPresupuestoPage() {
           retencion_pct: ultimo?.retencion_pct ?? 0,
           notas: "",
           condiciones: ultimo ? (ultimo.condiciones ?? "") : CONDICIONES_INICIALES,
+          plantilla_id: null,
           lineas: [],
         });
       }
@@ -157,6 +168,7 @@ export function EditorPresupuestoPage() {
       retencion_pct: f.retencion_pct,
       notas: f.notas.trim() || null,
       condiciones: f.condiciones.trim() || null,
+      plantilla_id: f.plantilla_id,
       lineas: f.lineas.map(aLinea),
     };
   }, [f]);
@@ -252,7 +264,10 @@ export function EditorPresupuestoPage() {
       const cliente = clientes.find((c) => c.id === r?.presupuesto.cliente_id);
       if (!r || !cliente) throw new Error("No se encontró el presupuesto o el cliente.");
       const { exportarPdf } = await import("./pdf/exportar");
-      const ruta = await exportarPdf({ presupuesto: r.presupuesto, lineas: r.lineas, cliente, emisor });
+      const ruta = await exportarPdf(
+        { presupuesto: r.presupuesto, lineas: r.lineas, cliente, emisor },
+        disenoDe(plantillas, r.presupuesto.plantilla_id),
+      );
       if (!ruta) return;
       const abrir = await confirmar({
         titulo: "PDF guardado",
@@ -264,6 +279,46 @@ export function EditorPresupuestoPage() {
       avisar(mensajeError(e), "error");
     } finally {
       setOcupado(false);
+    }
+  };
+
+  /** Enseña el PDF con lo que hay en pantalla, sin guardar. */
+  const verPrevia = () => {
+    if (!f || !datos || !emisor) return;
+    const cliente = clientes.find((c) => c.id === f.cliente_id);
+    if (!cliente || !datos.fecha) {
+      avisar(cliente ? "Pon la fecha para ver el PDF" : "Elige un cliente para ver el PDF", "error");
+      return;
+    }
+    const { lineas, ...campos } = datos;
+    const nuevo = {
+      id: 0,
+      numero: "Sin número",
+      estado: "borrador" as const,
+      iva_pct: IVA_GENERAL,
+      enviado_en: null,
+      creado_en: null,
+      portada_imagen_ruta: null,
+      intro: null,
+      paginas_json: null,
+    };
+    try {
+      setPrevia({
+        datos: {
+          presupuesto: {
+            ...(presupuesto ?? nuevo),
+            ...campos,
+            plantilla_id: f.plantilla_id,
+            validez_dias: Number.isFinite(campos.validez_dias) ? campos.validez_dias : 0,
+          },
+          lineas: lineas.map(paraCalculo),
+          cliente,
+          emisor,
+        },
+        diseno: disenoDe(plantillas, f.plantilla_id),
+      });
+    } catch (e) {
+      avisar(mensajeError(e), "error");
     }
   };
 
@@ -368,8 +423,11 @@ export function EditorPresupuestoPage() {
               </Button>
             </>
           )}
+          <Button icono={Eye} onClick={verPrevia}>
+            Vista previa
+          </Button>
           <Button icono={FileDown} onClick={exportar} disabled={ocupado}>
-            PDF
+            Exportar PDF
           </Button>
           {editable && (
             <Button variante="primario" icono={Save} onClick={guardar} disabled={ocupado || (!!presupuesto && !sucio)} title="Ctrl+S">
@@ -386,7 +444,7 @@ export function EditorPresupuestoPage() {
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_264px] 2xl:grid-cols-[1fr_300px]">
         <fieldset disabled={!editable} className="min-w-0 space-y-6">
           <Card>
             <div className="grid gap-4 sm:grid-cols-4">
@@ -472,13 +530,13 @@ export function EditorPresupuestoPage() {
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-zinc-500 dark:text-zinc-400">
                     <tr>
-                      <th className="w-14 px-2 py-2" />
-                      <th className="px-2 py-2 font-medium">Concepto</th>
+                      <th className="w-10 px-2 py-2" />
+                      <th className="min-w-48 px-2 py-2 font-medium">Concepto</th>
                       <th className="w-28 px-2 py-2 font-medium">Tipo</th>
-                      <th className="w-20 px-2 py-2 font-medium">Cant.</th>
-                      <th className="w-28 px-2 py-2 font-medium">Precio €</th>
-                      <th className="w-20 px-2 py-2 font-medium">Dto. %</th>
-                      <th className="w-28 px-2 py-2 text-right font-medium">Importe</th>
+                      <th className="w-16 px-2 py-2 font-medium">Cant.</th>
+                      <th className="w-24 px-2 py-2 font-medium">Precio €</th>
+                      <th className="w-16 px-2 py-2 font-medium">Dto. %</th>
+                      <th className="w-24 px-2 py-2 text-right font-medium">Importe</th>
                       <th className="w-10 px-2 py-2" />
                     </tr>
                   </thead>
@@ -537,6 +595,26 @@ export function EditorPresupuestoPage() {
               {totales.hayUnico && <BloqueTotales titulo="Pago único" t={totales.unico} mensual={false} />}
               {totales.hayMensual && <BloqueTotales titulo="Mensual" t={totales.mensual} mensual />}
             </div>
+          </Card>
+
+          <Card className="!p-4">
+            <fieldset disabled={!editable}>
+              <Field etiqueta="Diseño del PDF">
+                <Select
+                  value={f.plantilla_id ?? ""}
+                  onChange={(e) => cambiar({ plantilla_id: e.target.value ? Number(e.target.value) : null })}
+                >
+                  <option value="">Predeterminada ({plantillas.find((p) => p.es_predeterminada)?.nombre})</option>
+                  {plantillas
+                    .filter((p) => p.diseno || p.id === f.plantilla_id)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre}
+                      </option>
+                    ))}
+                </Select>
+              </Field>
+            </fieldset>
           </Card>
 
           {presupuesto && (
@@ -637,6 +715,7 @@ export function EditorPresupuestoPage() {
         </aside>
       </div>
 
+      {previa && <VistaPreviaModal {...previa} onCerrar={() => setPrevia(null)} />}
       <FacturaFormModal
         abierto={convertir !== null}
         inicial={convertir ?? undefined}
@@ -701,7 +780,7 @@ function FilaLinea({
             rows={1}
             value={l.concepto}
             onChange={(e) => onCambio({ concepto: e.target.value })}
-            className={`${campo} min-h-[34px] resize-y`}
+            className={`${campo} min-h-[34px] resize-none [field-sizing:content]`}
             aria-label="Concepto"
             placeholder="Concepto"
           />
