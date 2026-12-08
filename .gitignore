@@ -33,7 +33,7 @@ src-tauri/gen/schemas
 *.db-wal
 
 # Especificación privada (plan de negocio), solo en local
-SPEC.md
+SPEC*.md
 
 # Datos personales que la app carga en local (plan de negocio...)
 privado/
