@@ -28,11 +28,13 @@
 | Clientes (CRM) | ✅ | Embudo en Kanban (arrastrar tarjetas) y tabla con filtros y orden; ficha con interacciones, próxima acción, WhatsApp y llamada; plantillas de mensaje; importar y exportar CSV; archivar. |
 | Tareas | ✅ | Proyectos con color; tareas por mes, Kanban (arrastrar y reordenar) y vista «Hoy / Esta semana» que junta tareas con fecha y próximas acciones de clientes. |
 | Panel | ✅ | Indicadores de la semana y el mes con objetivos editables y marca de ritmo; embudo con conversión entre pasos; próximas acciones vencidas, tareas de hoy y cobros pendientes; revisión del viernes para copiar. Gráfica de facturación y MRR de los últimos 12 meses, con vista de tabla. |
-| Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos, logo y colores, en tres plantillas personalizables (Estudio, Editorial y Minimal) y con vista previa. |
+| Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos, logo y colores, en tres plantillas (Estudio, Editorial y Minimal) que editas sobre la propia hoja, y con vista previa. |
 | Facturas | ✅ | Registro interno (no es un programa de facturación: ver aviso Verifactu en la app). Convertir un presupuesto aceptado en factura y crear su cuota recurrente; cuotas mensuales con aviso de las que toca cobrar y borrador en un clic; numeración F-aaaa-nnn al emitir; pendiente, vencida (a 30 días) y cobrada. |
 | Ajustes y copias | ✅ | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF), objetivos del panel, copia diaria automática del SQLite en la carpeta que elijas (por ejemplo, OneDrive) y exportar/importar todo en JSON. |
 
-**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas) · `Ctrl+S` guarda el presupuesto o la plantilla abiertos.
+**Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas) · `Ctrl+S` guarda el presupuesto abierto.
+
+**En el editor de plantillas:** `Ctrl+Z` / `Ctrl+Y` deshacer y rehacer · `Ctrl+D` duplicar · `Supr` borrar · flechas 1 mm (con `Mayús`, 5 mm) · al arrastrar, `Mayús` mantiene la dirección o la proporción y `Alt` ignora la rejilla · `Esc` cancela.
 
 ### Importar clientes desde CSV
 

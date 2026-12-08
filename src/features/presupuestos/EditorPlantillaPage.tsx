@@ -1,272 +1,432 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Save, TriangleAlert } from "lucide-react";
-import { Button, Card, Field, Input, Select, mensajeError, useAviso, useConfirmar } from "../../components/ui";
-import { VistaPdf } from "../../components/VistaPdf";
+import { ArrowLeft, Check, Eye, Grid3x3, LoaderCircle, Plus, Redo2, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Button, Card, Input, Select, mensajeError, useAviso } from "../../components/ui";
+import { hayModalAbierto } from "../../components/ui/Modal";
+import { guardarRecurso } from "../../lib/archivos";
+import { prepararImagen } from "../../lib/imagen";
 import { leerEmisor, type DatosEmisor } from "../ajustes/datos";
-import { SelectorColor } from "./components/SelectorColor";
-import { usePdf } from "./components/usePdf";
+import { obtenerCliente } from "../clientes/api";
+import { listarPresupuestos, obtenerPresupuesto } from "./api";
+import { Lienzo, type Zoom } from "./components/editor/Lienzo";
+import { PanelElementos, type Anadir } from "./components/editor/PanelElementos";
+import { PanelTema } from "./components/editor/PanelTema";
+import { useAutoguardado, type EstadoGuardado } from "./components/editor/useAutoguardado";
+import { useImagenes } from "./components/editor/useImagenes";
+import { VistaPreviaModal } from "./components/VistaPreviaModal";
+import type { DatosPresupuesto } from "./diseno/contenido";
+import {
+  anadirElemento,
+  borrarElemento,
+  buscarElemento,
+  cajaZona,
+  cambiarElemento,
+  cambiarProps,
+  conZona,
+  crearElemento,
+  deshacer,
+  duplicarElemento,
+  mover,
+  moverZona,
+  nuevoHistorial,
+  registrar,
+  rehacer,
+  ZONA,
+} from "./diseno/edicion";
 import { presupuestoEjemplo } from "./diseno/ejemplo";
-import { FUENTES, type Colores, type Diseno, type Margenes, type Tema } from "./diseno/esquema";
-import { avisosContraste, coloresDe, conMargenes } from "./diseno/medidas";
-import { guardarPlantilla, obtenerPlantilla } from "./diseno/plantillas";
-import { COMBINACIONES } from "./diseno/series";
+import type { Diseno } from "./diseno/esquema";
+import { cargarFuentesWeb } from "./diseno/fuentes";
+import { coloresDe } from "./diseno/medidas";
+import { guardarPlantilla, obtenerPlantilla, type Plantilla } from "./diseno/plantillas";
+import { SERIES } from "./diseno/series";
 
-const COLORES: { clave: keyof Colores; nombre: string }[] = [
-  { clave: "primario", nombre: "Primario" },
-  { clave: "secundario", nombre: "Secundario" },
-  { clave: "texto", nombre: "Texto" },
-  { clave: "textoSuave", nombre: "Texto suave" },
-  { clave: "fondo", nombre: "Fondo" },
-  { clave: "lineas", nombre: "Líneas" },
-];
+const VOLVER = "/presupuestos?ver=plantillas";
 
-const MARGENES: { clave: keyof Margenes; nombre: string }[] = [
-  { clave: "sup", nombre: "Superior" },
-  { clave: "inf", nombre: "Inferior" },
-  { clave: "izq", nombre: "Izquierdo" },
-  { clave: "der", nombre: "Derecho" },
+type Hoja = "portada" | "primera" | "siguientes";
+const HOJAS: { valor: Hoja; nombre: string }[] = [
+  { valor: "portada", nombre: "Portada" },
+  { valor: "primera", nombre: "Primera hoja" },
+  { valor: "siguientes", nombre: "Siguientes" },
 ];
 
 export function EditorPlantillaPage() {
   const id = Number(useParams().id);
-  const navigate = useNavigate();
   const avisar = useAviso();
-  const confirmar = useConfirmar();
-  const [nombre, setNombre] = useState("");
-  const [diseno, setDiseno] = useState<Diseno | null>(null);
-  const [emisor, setEmisor] = useState<DatosEmisor | null>(null);
-  const [sucio, setSucio] = useState(false);
+  const [cargada, setCargada] = useState<{ plantilla: Plantilla; diseno: Diseno; emisor: DatosEmisor } | null>(null);
   const [problema, setProblema] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([obtenerPlantilla(id), leerEmisor()])
-      .then(([p, e]) => {
-        if (!p?.diseno) {
-          setProblema(p ? "Esta plantilla está dañada y no se puede abrir." : "Esta plantilla no existe.");
-          return;
-        }
-        setNombre(p.nombre);
-        setDiseno(p.diseno);
-        setEmisor(e);
+    let vigente = true;
+    const fuentes = cargarFuentesWeb().catch((e) => console.error("No se pudieron cargar las fuentes:", e));
+    Promise.all([obtenerPlantilla(id), leerEmisor(), fuentes])
+      .then(([plantilla, emisor]) => {
+        if (!vigente) return;
+        if (plantilla?.diseno) setCargada({ plantilla, diseno: plantilla.diseno, emisor });
+        else setProblema(plantilla ? "Esta plantilla está dañada y no se puede abrir." : "Esta plantilla no existe.");
       })
-      .catch((e) => avisar(mensajeError(e), "error"));
-  }, [id, avisar]);
-
-  const ejemplo = useMemo(() => (emisor ? presupuestoEjemplo(emisor) : null), [emisor]);
-  const { bytes, error } = usePdf(ejemplo, diseno, 250);
-
-  const guardar = useCallback(async () => {
-    if (!diseno || !sucio) return;
-    try {
-      await guardarPlantilla(id, { nombre, diseno });
-      setSucio(false);
-      avisar("Plantilla guardada");
-    } catch (e) {
-      avisar(mensajeError(e), "error");
-    }
-  }, [id, nombre, diseno, sucio, avisar]);
-
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        guardar();
-      }
+      .catch((e) => vigente && avisar(mensajeError(e), "error"));
+    return () => {
+      vigente = false;
     };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [guardar]);
-
-  const volver = async () => {
-    if (
-      sucio &&
-      !(await confirmar({ titulo: "Cambios sin guardar", mensaje: "¿Salir sin guardar los cambios?", confirmar: "Salir", peligro: true }))
-    )
-      return;
-    navigate("/presupuestos?ver=plantillas");
-  };
+  }, [id, avisar]);
 
   if (problema) {
     return (
       <Card className="py-16 text-center">
         <p className="font-medium">{problema}</p>
-        <Link to="/presupuestos?ver=plantillas" className="mt-2 inline-block text-sm text-marca-600 hover:underline">
+        <Link to={VOLVER} className="mt-2 inline-block text-sm text-marca-600 hover:underline">
           Volver a plantillas
         </Link>
       </Card>
     );
   }
-  if (!diseno || !emisor) return null;
+  return cargada && <Editor key={cargada.plantilla.id} {...cargada} />;
+}
 
-  const { tema } = diseno;
-  const colores = coloresDe(diseno, emisor);
-  const avisos = avisosContraste(colores);
-  const cambiar = (d: Diseno) => {
-    setDiseno(d);
-    setSucio(true);
+function Editor({ plantilla, diseno: inicial, emisor }: { plantilla: Plantilla; diseno: Diseno; emisor: DatosEmisor }) {
+  const navigate = useNavigate();
+  const avisar = useAviso();
+  const [nombre, setNombre] = useState(plantilla.nombre);
+  const [historial, setHistorial] = useState(() => nuevoHistorial(inicial));
+  const [hoja, setHoja] = useState<Hoja>("primera");
+  const [sel, setSel] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"elementos" | "tema">("elementos");
+  const [zoom, setZoom] = useState<Zoom>("ajustar");
+  const [rejilla, setRejilla] = useState(true);
+  const [previa, setPrevia] = useState(false);
+  const campoTexto = useRef<HTMLTextAreaElement>(null);
+
+  const ejemplo = useMemo(() => presupuestoEjemplo(emisor), [emisor]);
+  const [datos, setDatos] = useState<DatosPresupuesto>(ejemplo);
+  const [presupuestos, setPresupuestos] = useState<{ id: number; nombre: string }[]>([]);
+
+  const diseno = historial.presente;
+  const imagenes = useImagenes(diseno, datos);
+  const colores = coloresDe(diseno, datos.emisor);
+  const serie = SERIES.find((s) => s.serie === plantilla.serie);
+  const activa = hoja !== "portada" || diseno.paginas.portada.activa;
+
+  // Sin nombre no se puede guardar: mientras está vacío, se conserva el último.
+  const [nombreValido, setNombreValido] = useState(nombre);
+  const valor = useMemo(() => ({ nombre: nombreValido, diseno }), [nombreValido, diseno]);
+  const { estado, volcar } = useAutoguardado(valor, (v) => guardarPlantilla(plantilla.id, v));
+
+  useEffect(() => {
+    listarPresupuestos()
+      .then((l) => setPresupuestos(l.slice(0, 30).map((p) => ({ id: p.id, nombre: `${p.numero} · ${p.cliente_nombre}` }))))
+      .catch((e) => console.error("No se pudieron listar los presupuestos:", e));
+  }, []);
+
+  const cambiar = useCallback((d: Diseno, grupo?: string) => setHistorial((h) => registrar(h, d, grupo)), []);
+
+  const elegir = (id: string | null) => {
+    setSel(id);
+    if (id) setPanel("elementos");
   };
-  const cambiarTema = (t: Partial<Tema>) => cambiar({ ...diseno, tema: { ...tema, ...t } });
-  /** Al tocar primario o secundario, la plantilla deja de seguir a Ajustes y se queda con lo que se ve. */
-  const cambiarColor = (clave: keyof Colores, valor: string) =>
-    clave === "primario" || clave === "secundario"
-      ? cambiarTema({ coloresDeAjustes: false, colores: { ...colores, [clave]: valor } })
-      : cambiarTema({ colores: { ...tema.colores, [clave]: valor } });
+
+  const elegirDatos = async (id: string) => {
+    if (!id) return setDatos(ejemplo);
+    try {
+      const r = await obtenerPresupuesto(Number(id));
+      const cliente = r && (await obtenerCliente(r.presupuesto.cliente_id));
+      if (!r || !cliente) throw new Error("No se encontró el presupuesto.");
+      setDatos({ ...r, cliente, emisor: ejemplo.emisor });
+    } catch (e) {
+      avisar(mensajeError(e), "error");
+    }
+  };
+
+  const anadir = (que: Anadir) => {
+    const id = crypto.randomUUID();
+    cambiar(anadirElemento(diseno, hoja, que === "linea" ? crearElemento("forma", id, { linea: true }) : crearElemento(que, id)));
+    elegir(id);
+  };
+
+  const ponerImagen = async (archivo: File, id?: string) => {
+    try {
+      const { bytes, mime, ancho, alto } = await prepararImagen(archivo, 2400, 2400);
+      const { ruta } = await guardarRecurso(bytes, archivo.name, mime);
+      const nuevo = crypto.randomUUID();
+      // Se parte del diseño más reciente: preparar la imagen puede tardar.
+      setHistorial((h) =>
+        registrar(
+          h,
+          id ? cambiarProps(h.presente, hoja, id, { ruta }) : anadirElemento(h.presente, hoja, crearElemento("imagen", nuevo, { ruta, proporcion: ancho / alto })),
+        ),
+      );
+      if (!id) elegir(nuevo);
+    } catch (e) {
+      avisar(mensajeError(e), "error");
+    }
+  };
+
+  const duplicar = () => {
+    if (!buscarElemento(diseno, hoja, sel)) return;
+    const id = crypto.randomUUID();
+    const d = duplicarElemento(diseno, hoja, sel!, id);
+    if (d === diseno) return;
+    cambiar(d);
+    setSel(id);
+  };
+
+  const empujar = (dx: number, dy: number) => {
+    if (sel === ZONA) {
+      const z = cajaZona(diseno, hoja);
+      if (z) cambiar(conZona(diseno, hoja, moverZona(hoja, z, dx, dy)), "flechas:zona");
+      return;
+    }
+    const e = buscarElemento(diseno, hoja, sel);
+    if (!e || e.bloqueado) return;
+    const { x, y } = mover(e, dx, dy, null).caja;
+    cambiar(cambiarElemento(diseno, hoja, e.id, { x, y }), `flechas:${e.id}`);
+  };
+
+  const ponerPortada = (poner: boolean) => {
+    const { portada } = diseno.paginas;
+    const elementos = portada.elementos.length ? portada.elementos : SERIES.find((s) => s.serie === "editorial")!.crear().paginas.portada.elementos;
+    cambiar({ ...diseno, paginas: { ...diseno.paginas, portada: poner ? { activa: true, elementos } : { ...portada, activa: false } } });
+    setSel(null);
+  };
+
+  const restablecer = () => {
+    if (!serie) return;
+    cambiar(serie.crear());
+    setSel(null);
+    avisar("Diseño original recuperado. Con Ctrl+Z vuelves al tuyo.");
+  };
+
+  // Atajos de teclado
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (hayModalAbierto()) return;
+      const t = e.target as HTMLElement;
+      const ctrl = e.ctrlKey && !e.altKey;
+      const k = e.key.toLowerCase();
+      const hacer = (f: () => unknown) => {
+        e.preventDefault();
+        f();
+      };
+      if (ctrl && k === "s") return hacer(volcar);
+      // El nombre no forma parte del diseño: ahí, deshacer es el del propio campo.
+      if (t.dataset.nombre === undefined) {
+        if (ctrl && k === "z" && !e.shiftKey) return hacer(() => setHistorial(deshacer));
+        if (ctrl && (k === "y" || (k === "z" && e.shiftKey))) return hacer(() => setHistorial(rehacer));
+      }
+      if (t.closest("input, textarea, select") || !activa) return;
+      if (ctrl && k === "d") return hacer(duplicar);
+      if (ctrl || e.altKey) return;
+      if (e.key === "Escape") return setSel(null);
+      if (e.key === "Delete" || e.key === "Backspace") {
+        const el = buscarElemento(diseno, hoja, sel);
+        if (!el || el.bloqueado) return;
+        return hacer(() => {
+          cambiar(borrarElemento(diseno, hoja, el.id));
+          setSel(null);
+        });
+      }
+      const paso = e.shiftKey ? 5 : 1;
+      const flecha = { ArrowLeft: [-paso, 0], ArrowRight: [paso, 0], ArrowUp: [0, -paso], ArrowDown: [0, paso] }[e.key];
+      if (flecha && sel) hacer(() => empujar(flecha[0], flecha[1]));
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  });
+
+  const pestana = (activo: boolean) =>
+    `rounded-md px-3 py-1 text-sm whitespace-nowrap ${
+      activo ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+    }`;
 
   return (
-    <>
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button variante="fantasma" icono={ArrowLeft} aria-label="Volver" onClick={volver} className="!px-2" />
-          <Input
-            value={nombre}
-            onChange={(e) => {
-              setNombre(e.target.value);
-              setSucio(true);
-            }}
-            maxLength={60}
-            aria-label="Nombre de la plantilla"
-            className="!w-72 !text-lg font-semibold"
-          />
-          {sucio && <span className="text-xs text-zinc-500">sin guardar</span>}
-        </div>
-        <Button variante="primario" icono={Save} onClick={guardar} disabled={!sucio} title="Ctrl+S">
-          Guardar
+    <div className="-mx-8 -my-8 flex h-screen flex-col">
+      <header className="flex items-center gap-2 border-b border-zinc-200 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900">
+        <Button
+          variante="fantasma"
+          icono={ArrowLeft}
+          aria-label="Volver a plantillas"
+          onClick={async () => {
+            await volcar();
+            navigate(VOLVER);
+          }}
+          className="shrink-0 !px-2"
+        />
+        <Input
+          data-nombre=""
+          value={nombre}
+          invalido={!nombre.trim()}
+          onChange={(e) => {
+            setNombre(e.target.value);
+            if (e.target.value.trim()) setNombreValido(e.target.value);
+          }}
+          onBlur={() => !nombre.trim() && setNombre(nombreValido)}
+          maxLength={60}
+          aria-label="Nombre de la plantilla"
+          className="!w-48 min-w-24 shrink font-semibold"
+        />
+        <Guardado estado={estado} />
+        <span className="flex-1" />
+        <Button
+          variante="fantasma"
+          icono={Undo2}
+          aria-label="Deshacer"
+          title="Deshacer (Ctrl+Z)"
+          disabled={!historial.pasado.length}
+          onClick={() => setHistorial(deshacer)}
+          className="!px-2"
+        />
+        <Button
+          variante="fantasma"
+          icono={Redo2}
+          aria-label="Rehacer"
+          title="Rehacer (Ctrl+Y)"
+          disabled={!historial.futuro.length}
+          onClick={() => setHistorial(rehacer)}
+          className="!px-2"
+        />
+        <Select
+          value={datos === ejemplo ? "" : datos.presupuesto.id}
+          onChange={(e) => elegirDatos(e.target.value)}
+          aria-label="Datos con los que se ve la plantilla"
+          title="Datos con los que se ve la plantilla"
+          className="!w-52 min-w-24 shrink"
+        >
+          <option value="">Datos de ejemplo</option>
+          {presupuestos.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.nombre}
+            </option>
+          ))}
+        </Select>
+        <Button icono={Eye} onClick={() => setPrevia(true)} className="whitespace-nowrap">
+          Vista previa
         </Button>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-        <div className="space-y-4">
-          <Seccion titulo="Colores">
-            <div className="mb-4 grid grid-cols-3 gap-2">
-              {COMBINACIONES.map((c) => (
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
+            <div className="flex rounded-lg bg-zinc-200/70 p-0.5 dark:bg-zinc-800">
+              {HOJAS.map((h) => (
                 <button
-                  key={c.nombre}
+                  key={h.valor}
                   type="button"
-                  onClick={() => cambiarTema({ coloresDeAjustes: false, colores: c.colores })}
-                  className="rounded-lg border border-zinc-200 p-1.5 text-xs hover:border-marca-500 dark:border-zinc-700"
+                  aria-pressed={hoja === h.valor}
+                  onClick={() => {
+                    setHoja(h.valor);
+                    setSel(null);
+                  }}
+                  className={pestana(hoja === h.valor)}
                 >
-                  <span className="mb-1 flex h-5 overflow-hidden rounded ring-1 ring-zinc-300 dark:ring-zinc-600">
-                    <span className="flex-[2]" style={{ backgroundColor: c.colores.primario }} />
-                    <span className="flex-1" style={{ backgroundColor: c.colores.secundario }} />
-                  </span>
-                  {c.nombre}
+                  {h.nombre}
                 </button>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              {COLORES.map(({ clave, nombre: n }) => (
-                <SelectorColor key={clave} etiqueta={n} valor={colores[clave]} onCambio={(v) => cambiarColor(clave, v)} />
-              ))}
-            </div>
-            <label className="mt-4 flex cursor-pointer items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={tema.coloresDeAjustes}
-                onChange={(e) => cambiarTema({ coloresDeAjustes: e.target.checked, colores })}
-                className="mt-0.5 accent-marca-600"
-              />
-              Usar mis colores de Ajustes como primario y secundario
-            </label>
-            {avisos.map((a) => (
-              <p key={a} className="mt-3 flex items-start gap-2 text-xs text-amber-700 dark:text-amber-300">
-                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {a}
-              </p>
-            ))}
-          </Seccion>
-
-          <Seccion titulo="Tipografía">
-            <div className="grid grid-cols-2 gap-3">
-              <Field etiqueta="Títulos">
-                <Select value={tema.fuenteTitulos} onChange={(e) => cambiarTema({ fuenteTitulos: e.target.value as Tema["fuenteTitulos"] })}>
-                  {FUENTES.map((f) => (
-                    <option key={f}>{f}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field etiqueta="Texto">
-                <Select value={tema.fuenteTexto} onChange={(e) => cambiarTema({ fuenteTexto: e.target.value as Tema["fuenteTexto"] })}>
-                  {FUENTES.map((f) => (
-                    <option key={f}>{f}</option>
-                  ))}
-                </Select>
-              </Field>
-              <Deslizador etiqueta="Texto" valor={tema.tamBase} min={9} max={11} paso={0.5} unidad="pt" onCambio={(v) => cambiarTema({ tamBase: v })} />
-              <Deslizador etiqueta="Total" valor={tema.tamTotal} min={10} max={36} paso={1} unidad="pt" onCambio={(v) => cambiarTema({ tamTotal: v })} />
-            </div>
-          </Seccion>
-
-          <Seccion titulo="Tabla y totales">
-            <div className="grid grid-cols-2 gap-3">
-              <Field etiqueta="Tabla">
-                <Select value={tema.tabla} onChange={(e) => cambiarTema({ tabla: e.target.value as Tema["tabla"] })}>
-                  <option value="minimal">Líneas finas</option>
-                  <option value="bandas">Filas alternas</option>
-                  <option value="bloque">Cabecera en color</option>
-                </Select>
-              </Field>
-              <Field etiqueta="Totales">
-                <Select value={tema.totales} onChange={(e) => cambiarTema({ totales: e.target.value as Tema["totales"] })}>
-                  <option value="alineado">Alineados</option>
-                  <option value="bloque">Bloque de color</option>
-                </Select>
-              </Field>
-            </div>
-          </Seccion>
-
-          <Seccion titulo="Márgenes del contenido">
-            <div className="grid grid-cols-2 gap-3">
-              {MARGENES.map(({ clave, nombre: n }) => (
-                <Deslizador
-                  key={clave}
-                  etiqueta={n}
-                  valor={tema.margenes[clave]}
-                  min={10}
-                  max={50}
-                  paso={1}
-                  unidad="mm"
-                  onCambio={(v) => cambiar(conMargenes(diseno, { ...tema.margenes, [clave]: v }))}
-                />
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-zinc-500">Mueven la tabla, los totales y los textos. El superior se aplica desde la segunda hoja.</p>
-          </Seccion>
-        </div>
-
-        <div className="rounded-xl bg-zinc-200 p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:self-start lg:overflow-y-auto dark:bg-zinc-800">
-          {error && <p className="mb-4 text-sm text-red-600 dark:text-red-400">No se pudo generar la vista previa: {error}</p>}
-          {bytes ? (
-            <VistaPdf bytes={bytes} className="mx-auto max-w-3xl space-y-6" claseHoja="shadow-lg" />
+            {hoja === "portada" && activa && (
+              <Button variante="fantasma" tamano="sm" icono={Trash2} onClick={() => ponerPortada(false)} className="whitespace-nowrap">
+                Quitar portada
+              </Button>
+            )}
+            <span className="flex-1" />
+            <Button
+              variante="fantasma"
+              tamano="sm"
+              icono={Grid3x3}
+              aria-pressed={rejilla}
+              title="Ajustar a la rejilla de 5 mm, los márgenes y el centro. Con Alt pulsado, mueves libremente."
+              onClick={() => setRejilla(!rejilla)}
+              className={rejilla ? "!text-marca-600 dark:!text-marca-300" : "line-through"}
+            >
+              Ajustar
+            </Button>
+            <Select
+              value={String(zoom)}
+              onChange={(e) => setZoom(e.target.value === "ajustar" ? "ajustar" : (Number(e.target.value) as Zoom))}
+              aria-label="Zoom"
+              className="!w-32 !py-1"
+            >
+              <option value="ajustar">Hoja entera</option>
+              <option value="1">100 %</option>
+              <option value="1.5">150 %</option>
+            </Select>
+          </div>
+          {activa ? (
+            <Lienzo
+              key={hoja}
+              diseno={diseno}
+              pagina={hoja}
+              datos={datos}
+              imagenes={imagenes}
+              sel={sel}
+              onSel={elegir}
+              onCambio={cambiar}
+              onEditar={() => {
+                campoTexto.current?.focus();
+                campoTexto.current?.select();
+              }}
+              zoom={zoom}
+              rejilla={rejilla}
+            />
           ) : (
-            !error && <p className="py-32 text-center text-sm text-zinc-500">Preparando la vista previa…</p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-zinc-200 text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+              Esta plantilla no lleva portada.
+              <Button variante="primario" icono={Plus} onClick={() => ponerPortada(true)}>
+                Añadir portada
+              </Button>
+            </div>
           )}
         </div>
+
+        <aside className="flex w-[300px] shrink-0 flex-col border-l border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
+            <div className="flex rounded-lg bg-zinc-200/70 p-0.5 dark:bg-zinc-800">
+              {(["elementos", "tema"] as const).map((p) => (
+                <button key={p} type="button" aria-pressed={panel === p} onClick={() => setPanel(p)} className={`flex-1 ${pestana(panel === p)}`}>
+                  {p === "elementos" ? "Elementos" : "Tema"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="relative min-h-0 flex-1 overflow-y-auto">
+            {panel === "tema" ? (
+              <PanelTema diseno={diseno} marca={datos.emisor} onCambio={cambiar} onRestablecer={serie && restablecer} />
+            ) : (
+              activa && (
+                <PanelElementos
+                  diseno={diseno}
+                  pagina={hoja}
+                  colores={colores}
+                  sel={sel}
+                  onSel={elegir}
+                  onCambio={cambiar}
+                  onAnadir={anadir}
+                  onImagen={ponerImagen}
+                  onDuplicar={duplicar}
+                  campoTexto={campoTexto}
+                />
+              )
+            )}
+          </div>
+        </aside>
       </div>
-    </>
+      {previa && <VistaPreviaModal datos={datos} diseno={diseno} onCerrar={() => setPrevia(false)} />}
+    </div>
   );
 }
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Guardado({ estado }: { estado: EstadoGuardado }) {
+  const [Icono, texto] =
+    estado.tipo === "guardado"
+      ? ([Check, "Guardado"] as const)
+      : estado.tipo === "guardando"
+        ? ([LoaderCircle, "Guardando…"] as const)
+        : ([TriangleAlert, "No se pudo guardar"] as const);
   return (
-    <Card className="!p-4">
-      <h2 className="mb-3 text-sm font-semibold">{titulo}</h2>
-      {children}
-    </Card>
-  );
-}
-
-function Deslizador(p: { etiqueta: string; valor: number; min: number; max: number; paso: number; unidad: string; onCambio: (v: number) => void }) {
-  return (
-    <Field etiqueta={`${p.etiqueta}: ${String(p.valor).replace(".", ",")} ${p.unidad}`}>
-      <input
-        type="range"
-        min={p.min}
-        max={p.max}
-        step={p.paso}
-        value={p.valor}
-        onChange={(e) => p.onCambio(Number(e.target.value))}
-        className="w-full accent-marca-600"
-      />
-    </Field>
+    <span
+      role="status"
+      title={estado.tipo === "error" ? estado.mensaje : undefined}
+      className={`flex items-center gap-1.5 text-xs whitespace-nowrap ${estado.tipo === "error" ? "text-red-600 dark:text-red-400" : "text-zinc-500"}`}
+    >
+      <Icono className="h-3.5 w-3.5" /> {texto}
+    </span>
   );
 }

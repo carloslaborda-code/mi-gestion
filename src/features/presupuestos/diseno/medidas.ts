@@ -70,10 +70,11 @@ export function avisosContraste(c: Colores): string[] {
     .map(([n, tinta]) => `${n} se lee mal sobre el fondo: contraste ${contraste(tinta, c.fondo).toFixed(1).replace(".", ",")}, mínimo 4,5.`);
 }
 
-/** Cambia los márgenes y ajusta la zona de contenido, que sigue empezando a la misma altura. */
-export function conMargenes(d: Diseno, m: Margenes): Diseno {
+/** Cambia los márgenes y ajusta la zona de contenido, que sigue empezando a la misma altura (o en `inicio`). */
+export function conMargenes(d: Diseno, m: Margenes, inicio?: number): Diseno {
   const { primera } = d.paginas;
-  const y = primera.zonaContenido.y;
+  // Al menos 40 mm de alto: es lo mínimo que admite el diseño.
+  const y = Math.min(inicio ?? primera.zonaContenido.y, A4.alto - m.inf - 40);
   return {
     ...d,
     tema: { ...d.tema, margenes: m },

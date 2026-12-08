@@ -2,7 +2,7 @@
 import { leerImagen } from "../../../lib/archivos";
 import type { DatosPresupuesto } from "../diseno/contenido";
 import type { Diseno } from "../diseno/esquema";
-import type { ImagenesPdf } from "./DocumentoPdf";
+import type { ImagenesPdf } from "../diseno/pintar";
 
 function cargar(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

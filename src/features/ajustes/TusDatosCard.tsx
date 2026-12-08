@@ -2,33 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Trash2, UserRound } from "lucide-react";
 import { Button, Card, Field, Input, Textarea, mensajeError, useAviso } from "../../components/ui";
 import { SelectorColor } from "../presupuestos/components/SelectorColor";
+import { aDataUrl } from "../../lib/archivos";
+import { IMAGENES_ADMITIDAS, prepararImagen } from "../../lib/imagen";
 import { formatIban } from "../../lib/validacion";
 import { guardarEmisor, leerEmisor, validarEmisor, type DatosEmisor, type ErroresEmisor } from "./datos";
 
+/** Tamaño máximo del logo, en píxeles: suficiente para imprimir. */
 const MAX_ANCHO = 1200;
 const MAX_ALTO = 480;
-
-/** Lee una imagen y la reduce a PNG (máx. 1200×480), suficiente para imprimir. */
-function leerLogo(archivo: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(archivo);
-    const img = new Image();
-    img.onload = () => {
-      const escala = Math.min(1, MAX_ANCHO / img.width, MAX_ALTO / img.height);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(img.width * escala));
-      canvas.height = Math.max(1, Math.round(img.height * escala));
-      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/png"));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("No se pudo leer la imagen."));
-    };
-    img.src = url;
-  });
-}
 
 export function TusDatosCard() {
   const avisar = useAviso();
@@ -80,7 +61,8 @@ export function TusDatosCard() {
     e.target.value = "";
     if (!f) return;
     try {
-      cambiar({ logo: await leerLogo(f) });
+      const { bytes, mime } = await prepararImagen(f, MAX_ANCHO, MAX_ALTO);
+      cambiar({ logo: aDataUrl(bytes, mime) });
     } catch (err) {
       avisar(mensajeError(err), "error");
     }
@@ -138,7 +120,7 @@ export function TusDatosCard() {
                 </Button>
               )}
             </div>
-            <input ref={archivo} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden onChange={elegirLogo} />
+            <input ref={archivo} type="file" accept={IMAGENES_ADMITIDAS} hidden onChange={elegirLogo} />
           </div>
         </div>
         <div className="grid gap-4 sm:col-span-6 sm:grid-cols-4">

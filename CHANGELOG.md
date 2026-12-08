@@ -3,6 +3,7 @@
 ## 1.1.0 (en desarrollo)
 
 - **Plantillas de presupuesto:** tres diseños de PDF (Estudio, Editorial y Minimal) que puedes personalizar (colores, tipografía, tabla, totales y márgenes) y duplicar. Una es la predeterminada y cada presupuesto puede usar otra. Los presupuestos que ya tenías salen ahora con la predeterminada.
+- **Editor visual de plantillas:** mueve y estira los elementos sobre la hoja con rejilla y guías; añade textos con variables, imágenes, formas, tu logo y los bloques de datos; capas, bloqueo, portada, zoom, deshacer y guardado automático.
 - **Vista previa** del PDF dentro de la app, sin guardar ni exportar.
 - **Colores de marca** en Ajustes → Tus datos.
 - El logo se guarda con más resolución y en un archivo aparte (`archivos/recursos/`). La exportación JSON lo incluye; la copia diaria, todavía no.

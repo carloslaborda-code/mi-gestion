@@ -8,7 +8,8 @@ import type { DatosEmisor } from "../../ajustes/datos";
 import { presupuestoEjemplo } from "../diseno/ejemplo";
 import { TIPOS_ELEMENTO, type Diseno, type Elemento } from "../diseno/esquema";
 import { SERIES } from "../diseno/series";
-import { DocumentoPdf, type DatosPdf } from "./DocumentoPdf";
+import type { DatosPdf } from "../diseno/pintar";
+import { DocumentoPdf } from "./DocumentoPdf";
 import { registrarFuentes } from "./fuentes";
 
 /** Con PDF_SALIDA=carpeta, los tests dejan ahí los PDF para mirarlos. */
