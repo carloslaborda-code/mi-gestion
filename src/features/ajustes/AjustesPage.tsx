@@ -6,6 +6,7 @@ import { formatFecha } from "../../lib/format";
 import { useTema, type Tema } from "../../lib/theme";
 import { TusDatosCard } from "./TusDatosCard";
 import { CopiasCard } from "./CopiasCard";
+import { ClaudeCard } from "./ClaudeCard";
 import { ObjetivosCard } from "./ObjetivosCard";
 import { ProyectosCard } from "./ProyectosCard";
 
@@ -28,11 +29,12 @@ export function AjustesPage() {
 
   return (
     <>
-      <PageHeader titulo="Ajustes" descripcion="Tus datos, objetivos del panel y copias de seguridad." />
+      <PageHeader titulo="Ajustes" descripcion="Tus datos, objetivos del panel, copias de seguridad y conexión con Claude." />
 
       <div className="grid gap-6 md:grid-cols-2">
         <TusDatosCard />
         <CopiasCard />
+        <ClaudeCard />
         <ObjetivosCard />
         <ProyectosCard />
         <Card>

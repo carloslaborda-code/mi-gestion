@@ -5,6 +5,7 @@ import { leerImagen } from "../../lib/archivos";
 import { getDb } from "../../lib/db";
 import { fechaHoraLocal } from "../../lib/format";
 import { leerConfigCopias } from "./copiasApi";
+import { leerAjustesClaude } from "./claudeApi";
 import {
   crearRespaldo,
   guionImportacion,
@@ -74,6 +75,6 @@ export async function copiarBaseDatos(destino: string): Promise<void> {
 export async function importarDatos(revision: Revision): Promise<string> {
   const seguridad = await join(await appConfigDir(), "copias", `antes-de-importar-${fechaHoraLocal().replace(/[ :]/g, "-")}.db`);
   await copiarBaseDatos(seguridad);
-  await invoke("importar_respaldo", { sql: guionImportacion(revision.respaldo, await esquemaActual(), { ...(await leerConfigCopias()) }) });
+  await invoke("importar_respaldo", { sql: guionImportacion(revision.respaldo, await esquemaActual(), { ...(await leerConfigCopias()), ...(await leerAjustesClaude()) }) });
   return seguridad;
 }

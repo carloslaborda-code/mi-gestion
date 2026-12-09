@@ -2,6 +2,7 @@ mod cifrado;
 mod contrasena;
 mod copias;
 mod documentos;
+mod mcp;
 mod proyectos;
 mod respaldo;
 
@@ -71,7 +72,23 @@ fn migraciones() -> Vec<Migration> {
             sql: include_str!("../migrations/0009_copias.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 10,
+            description: "claude",
+            sql: include_str!("../migrations/0010_claude.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
+}
+
+fn contexto() -> tauri::Context {
+    tauri::generate_context!()
+}
+
+/// `mi-gestion.exe --mcp`: servidor para Claude en lugar de la ventana.
+/// Devuelve el código de salida.
+pub fn servidor_mcp() -> i32 {
+    mcp::servir(&contexto().config().identifier)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -118,7 +135,10 @@ pub fn run() {
             documentos::inspeccionar_archivos,
             documentos::guardar_documento,
             documentos::mover_documento,
+            mcp::conexion::info_mcp,
+            mcp::conexion::leer_config_claude,
+            mcp::conexion::guardar_config_claude,
         ])
-        .run(tauri::generate_context!())
+        .run(contexto())
         .expect("error al arrancar Mi Gestión");
 }

@@ -42,6 +42,7 @@ const NOMBRES: Record<string, string> = {
   plantillas_presupuesto: "Plantillas de presupuesto",
   recursos: "Imágenes (fichas)",
   ajustes: "Ajustes",
+  registro_claude: "Registro de Claude",
 };
 
 export function CopiasCard() {

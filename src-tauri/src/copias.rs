@@ -581,7 +581,10 @@ async fn volcar_db(db: &Path, copia: &Path) -> Res<()> {
     let mut tx = c.begin().await.map_err(fallo)?;
     // La configuración de las copias es de este ordenador: con la de la copia se
     // podría dejar de cifrar sin querer, o copiar en una carpeta que no existe.
-    let mia = sqlx::query("SELECT carpeta_copias, ultima_copia, cifrar_copias FROM main.ajustes WHERE id = 1")
+    // Lo mismo el permiso para Claude: restaurar una copia no lo da ni lo quita.
+    let mia = sqlx::query(
+        "SELECT carpeta_copias, ultima_copia, cifrar_copias, claude_activo, claude_documentos, cambios_externos FROM main.ajustes WHERE id = 1",
+    )
         .fetch_optional(&mut *tx)
         .await
         .map_err(fallo)?;
@@ -601,10 +604,15 @@ async fn volcar_db(db: &Path, copia: &Path) -> Res<()> {
     }
     sqlx::query("INSERT INTO main.ajustes (id) VALUES (1) ON CONFLICT DO NOTHING").execute(&mut *tx).await.map_err(fallo)?;
     if let Some(m) = mia {
-        sqlx::query("UPDATE main.ajustes SET carpeta_copias = ?, ultima_copia = ?, cifrar_copias = ? WHERE id = 1")
+        sqlx::query(
+            "UPDATE main.ajustes SET carpeta_copias = ?, ultima_copia = ?, cifrar_copias = ?, claude_activo = ?, claude_documentos = ?, cambios_externos = ? WHERE id = 1",
+        )
             .bind(m.get::<Option<String>, _>(0))
             .bind(m.get::<Option<String>, _>(1))
             .bind(m.get::<i64, _>(2))
+            .bind(m.get::<i64, _>(3))
+            .bind(m.get::<i64, _>(4))
+            .bind(m.get::<i64, _>(5))
             .execute(&mut *tx)
             .await
             .map_err(fallo)?;

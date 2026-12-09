@@ -44,6 +44,10 @@ getrandom = "0.4"
 # Guarda la contraseña de las copias en el Administrador de credenciales de Windows.
 keyring-core = "1.1.0"
 windows-native-keyring-store = { version = "1.1.0", default-features = false }
+# Servidor MCP para Claude (`mi-gestion.exe --mcp`): SDK oficial, por stdio, sin red.
+rmcp = { version = "3.13.0", default-features = false, features = ["server", "macros", "transport-io"] }
+schemars = "1.2.3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 
 # Sin optimizar, cifrar y comprobar huellas es decenas de veces más lento en desarrollo.
 [profile.dev.package]

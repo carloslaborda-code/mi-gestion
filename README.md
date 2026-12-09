@@ -17,7 +17,7 @@
   <a href="LICENSE">Licencia MIT</a>
 </p>
 
-**Requisitos:** Windows 10 u 11 (64 bits). Tus datos se guardan en un archivo SQLite en tu equipo; nada sale de él salvo las copias que tú elijas.
+**Requisitos:** Windows 10 u 11 (64 bits). Tus datos se guardan en un archivo SQLite en tu equipo; nada sale de él salvo las copias que tú elijas y, si activas la [conexión con Claude](#conectar-con-claude), lo que Claude consulte cuando le escribes.
 
 **Stack:** Tauri 2 · React 19 + TypeScript + Vite · Tailwind CSS 4 · SQLite (`tauri-plugin-sql`) · Vitest.
 
@@ -32,6 +32,7 @@
 | Presupuestos | ✅ | Catálogo de servicios editable; editor con líneas del catálogo o libres, descuento por línea y totales único y mensual por separado (IVA 21 %, retención IRPF 0/7/15 %); numeración P-aaaa-nnn sin huecos; estados (enviado mueve al cliente a «Presupuesto enviado», aceptado a «Ganado»); PDF con tus datos, logo y colores, en tres plantillas (Estudio, Editorial y Minimal) que editas sobre la propia hoja; cada presupuesto elige plantilla, introducción, imagen de portada y hojas adicionales (portada, sobre mí, condiciones y firma); vista previa. |
 | Facturas | ✅ | Registro interno (no es un programa de facturación: ver aviso Verifactu en la app). Convertir un presupuesto aceptado en factura y crear su cuota recurrente; cuotas mensuales con aviso de las que toca cobrar y borrador en un clic; numeración F-aaaa-nnn al emitir; pendiente, vencida (a 30 días) y cobrada. |
 | Documentos | ✅ | Archivo de contratos, impuestos, seguros y otros papeles por categorías editables; título, fecha, caducidad, etiquetas, notas, cliente y proyecto; miniaturas, vista previa de PDF e imágenes, filtros por año, cliente y proyecto, y aviso de duplicados. El Panel avisa de lo que caduca. |
+| Conectar con Claude | ✅ | Opcional y apagado por defecto. Escríbele a Claude (Claude Desktop o Claude Code) en lenguaje normal: apunta contactos, clientes, tareas, proyectos y presupuestos en borrador, y te dice qué tienes esta semana o qué falta por cobrar. No borra, no emite facturas ni lee tus archivos. |
 | Ajustes y copias | ✅ | «Tus datos» (emisor, NIF, IBAN, logo, pie del PDF), objetivos del panel, copia diaria automática con tus documentos en la carpeta que elijas (por ejemplo, OneDrive), copia completa con los proyectos, cifrado con contraseña, restaurar desde la app y exportar/importar los datos en JSON. |
 
 **Atajos:** `Ctrl+K` busca en toda la app · `Ctrl+N` crea en la sección actual (un cliente en Clientes, un proyecto en Proyectos, una tarea en Tareas, un presupuesto en Presupuestos, una factura o una cuota en Facturas, guardar documentos en Documentos) · `Ctrl+S` guarda el presupuesto abierto.
@@ -151,6 +152,22 @@ El `.zip` contiene `mi-gestion.db` (SQLite), la carpeta `archivos/` y `manifest.
 
 </details>
 
+## Conectar con Claude
+
+En **Ajustes → Conectar con Claude**. Funciona con tu suscripción de Claude, sin claves de API ni pagos aparte.
+
+1. Marca **Activar la conexión con Claude**. Lo que Claude consulte (nombres de clientes, importes, notas…) se envía a Anthropic para responderte, solo cuando tú le escribes.
+2. **Claude Desktop:** pulsa **Conectar con Claude Desktop**. Se añade Mi Gestión a `claude_desktop_config.json` sin tocar lo demás (antes se guarda una copia del archivo). Cierra Claude Desktop del todo y vuelve a abrirlo.
+3. **Claude Code:** copia el comando de la tarjeta y pégalo en una terminal: `claude mcp add --scope user mi-gestion -- "C:\…\mi-gestion.exe" --mcp`.
+
+Prueba con frases como «Ayer llamé a Panadería Ñu, quieren la web para enero. Apúntalo y ponme una tarea para enviarles el presupuesto el viernes» o «¿Qué tengo que cobrar este mes y qué está vencido?».
+
+- **Cómo funciona:** Claude arranca `mi-gestion.exe --mcp`, un servidor [MCP](https://modelcontextprotocol.io) que habla por la entrada y salida estándar. No abre puertos ni escucha en la red, y funciona aunque la app esté cerrada. Usa la misma base de datos con las mismas reglas: estados del embudo, numeración sin huecos y totales.
+- **Lo que puede:** consultar el Panel, buscar, ver clientes, proyectos, tareas, presupuestos, facturas y el catálogo, y hacer la revisión del viernes. Apuntar clientes (avisa de duplicados), contactos, tareas y proyectos (sin carpeta), y crear presupuestos en **borrador**.
+- **Lo que no puede:** borrar nada; emitir o cobrar facturas; enviar o aceptar presupuestos; abrir archivos (ni de proyectos ni de documentos); ver ajustes, NIF o IBAN. Los documentos solo si marcas «Compartir los documentos», y aun así solo el título, la categoría y la caducidad.
+- **Lo ves todo:** cada cambio queda en el registro de la tarjeta, y la app recarga la pantalla con un aviso. Si estás escribiendo en un formulario, solo avisa, para que no pierdas nada.
+- Desactivar la conexión corta a Claude al momento. Restaurar una copia no activa ni desactiva la conexión.
+
 ## Estructura
 
 ```
@@ -166,6 +183,7 @@ src-tauri/
   src/proyectos.rs  carpetas de proyecto: comprueba que ninguna ruta se salga de ellas
   src/documentos.rs  guardar y mover documentos
   src/copias.rs      crear, comprobar y restaurar copias (cifrado.rs, contrasena.rs)
+  src/mcp.rs         servidor para Claude (mcp/datos.rs: herramientas; mcp/reglas.rs: reglas de la app en Rust)
 scripts/        utilidades (lanzador de tests)
 ```
 

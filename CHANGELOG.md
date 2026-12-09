@@ -1,5 +1,13 @@
 # Cambios
 
+## Sin publicar
+
+- **Conectar con Claude:** escríbele a Claude en lenguaje normal y lo apunta en Mi Gestión: contactos con clientes (mueve el embudo igual que la app), clientes nuevos (avisa de duplicados), tareas, proyectos y presupuestos en borrador con el número siguiente. También responde qué tienes esta semana, qué falta por cobrar y hace la revisión del viernes. Funciona con Claude Desktop y Claude Code y tu suscripción, sin claves de API.
+- Servidor MCP local dentro de la propia app (`mi-gestion.exe --mcp`): no abre puertos y funciona con la app cerrada. Está apagado por defecto. No puede borrar, emitir ni cobrar facturas, enviar presupuestos ni leer archivos, y los documentos solo los ve si lo permites.
+- **Ajustes → Conectar con Claude:** activar, conectar o desconectar Claude Desktop (con copia de su configuración), comando para Claude Code, compartir documentos, registro de lo que ha hecho Claude y frases de ejemplo.
+- La app recarga la pantalla cuando Claude cambia algo. Si hay un formulario abierto, solo avisa.
+- Restaurar una copia o importar el JSON no cambia el permiso de Claude de ese ordenador.
+
 ## 1.1.0 (2026-12-09)
 
 - **Plantillas de presupuesto:** tres diseños de PDF (Estudio, Editorial y Minimal) que puedes personalizar (colores, tipografía, tabla, totales y márgenes) y duplicar. Una es la predeterminada y cada presupuesto puede usar otra. Los presupuestos que ya tenías salen ahora con la predeterminada.

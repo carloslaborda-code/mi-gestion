@@ -49,7 +49,7 @@ async fn con_datos(t: &Temporal, nombre: &str) -> Sitio {
          INSERT INTO proyectos (id, nombre, cliente_id, carpeta_modo, carpeta_ruta) VALUES (70, 'Web', 7, 'app', 'proyectos/70-web');
          INSERT INTO documentos (titulo, categoria, ruta, nombre_original, mime, bytes, sha256, fecha_documento, cliente_id, proyecto_id, creado_en, actualizado_en)
          VALUES ('Póliza', 'Seguros', 'documentos/seguros/poliza.pdf', 'Póliza.pdf', 'application/pdf', 6, 'x', '2027-01-01', 7, 70, 'x', 'x');
-         UPDATE ajustes SET nombre = 'Ana', carpeta_copias = 'D:\\Copias', cifrar_copias = 1 WHERE id = 1;",
+         UPDATE ajustes SET nombre = 'Ana', carpeta_copias = 'D:\\Copias', cifrar_copias = 1, claude_activo = 1, claude_documentos = 1 WHERE id = 1;",
     )
     .await;
     let a = format!("{nombre}/archivos");
@@ -78,7 +78,7 @@ async fn estropear(s: &Sitio) {
         &s.db,
         "DELETE FROM documentos; DELETE FROM proyectos; DELETE FROM clientes;
          INSERT INTO clientes (id, nombre_negocio, estado) VALUES (99, 'Otro', 'contactado');
-         UPDATE ajustes SET nombre = 'Cambiado', carpeta_copias = 'E:\\Otra' WHERE id = 1;",
+         UPDATE ajustes SET nombre = 'Cambiado', carpeta_copias = 'E:\\Otra', claude_activo = 0, cambios_externos = 7 WHERE id = 1;",
     )
     .await;
     fs::remove_dir_all(&s.archivos).unwrap();
@@ -112,6 +112,11 @@ fn copiar_borrar_y_restaurar_lo_deja_todo_igual() {
             );
             assert_eq!(uno(&s.db, "SELECT COUNT(*) || '' FROM clientes").await, "1");
             assert_eq!(uno(&s.db, "SELECT nombre || carpeta_copias || cifrar_copias FROM ajustes").await, "AnaE:\\Otra1", "las copias se configuran en cada ordenador");
+            assert_eq!(
+                uno(&s.db, "SELECT claude_activo || claude_documentos || cambios_externos FROM ajustes").await,
+                "017",
+                "restaurar no da ni quita permiso a Claude"
+            );
             let mut esperado = antes;
             esperado.remove("a/proyectos/70-web/a medias.mp4.copiando");
             assert_eq!(arbol(&s.archivos), esperado);
@@ -159,6 +164,7 @@ fn en_otro_ordenador_y_con_fechas() {
         let m = fs::metadata(nuevo.archivos.join("recursos/logo.png")).unwrap().modified().unwrap();
         assert!(m.duration_since(ayer).unwrap_or_default() < Duration::from_secs(2));
         assert_eq!(uno(&nuevo.db, "SELECT nombre || IFNULL(carpeta_copias, '-') || cifrar_copias FROM ajustes").await, "Ana-0");
+        assert_eq!(uno(&nuevo.db, "SELECT claude_activo || claude_documentos FROM ajustes").await, "00");
     });
 }
 
