@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Mi Gestion",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "identifier": "com.carlos.migestion",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -49,7 +49,7 @@
     "copyright": "© 2026 Carlos Laborda. Licencia MIT.",
     "category": "Business",
     "shortDescription": "CRM, proyectos, presupuestos, facturas y documentos para tu negocio",
-    "longDescription": "Mi Gestión: clientes, proyectos con su carpeta, tareas, presupuestos con diseño propio, registro interno de facturas, cuotas recurrentes, archivo de documentos y panel de números. Funciona sin internet y guarda los datos en tu ordenador.",
+    "longDescription": "Mi Gestión: clientes, proyectos con su carpeta, tareas, presupuestos con diseño propio, registro interno de facturas, cuotas recurrentes, archivo de documentos y panel de números. Se puede conectar con Claude para consultar y apuntar hablando. Funciona sin internet y guarda los datos en tu ordenador.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 1.2.0 (2026-12-09)
 
 - **Conectar con Claude:** escríbele a Claude en lenguaje normal y lo apunta en Mi Gestión: contactos con clientes (mueve el embudo igual que la app), clientes nuevos (avisa de duplicados), tareas, proyectos y presupuestos en borrador con el número siguiente. También responde qué tienes esta semana, qué falta por cobrar y hace la revisión del viernes. Funciona con Claude Desktop y Claude Code y tu suscripción, sin claves de API.
 - Servidor MCP local dentro de la propia app (`mi-gestion.exe --mcp`): no abre puertos y funciona con la app cerrada. Está apagado por defecto. No puede borrar, emitir ni cobrar facturas, enviar presupuestos ni leer archivos, y los documentos solo los ve si lo permites.
