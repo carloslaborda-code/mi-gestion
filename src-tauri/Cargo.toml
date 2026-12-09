@@ -1,7 +1,7 @@
 [package]
 name = "mi-gestion"
-version = "1.0.0"
-description = "Mi Gestión: CRM, tareas, presupuestos y facturas"
+version = "1.1.0"
+description = "Mi Gestión: CRM, proyectos, tareas, presupuestos, facturas y documentos"
 authors = ["Carlos Laborda"]
 license = "MIT"
 repository = "https://github.com/carloslaborda-code/mi-gestion"
