@@ -6,6 +6,7 @@ import {
   calcularEmbudo,
   calcularIndicadores,
   cobrosPendientes,
+  entregasProximas,
   contactosNuevos,
   demosYReuniones,
   facturacion,
@@ -45,7 +46,7 @@ function tarea(p: Partial<Tarea>): Tarea {
   };
 }
 function datos(p: Partial<DatosPanel> = {}): DatosPanel {
-  return { objetivos: OBJETIVOS, clientes: [], interacciones: [], presupuestos: [], facturas: [], recurrentes: [], tareas: [], documentos: [], ...p };
+  return { objetivos: OBJETIVOS, clientes: [], interacciones: [], presupuestos: [], facturas: [], recurrentes: [], tareas: [], documentos: [], proyectos: [], ...p };
 }
 
 describe("periodos", () => {
@@ -221,5 +222,13 @@ describe("revisión semanal", () => {
     expect(texto).toContain("TAREAS HECHAS (1)\n  • Portfolio [Plan]");
     expect(texto).toContain("Atrasada (atrasada desde el 02/12)");
     expect(texto).toContain("15/12 · Bar Sol: Enviar demo");
+  });
+});
+
+describe("entregasProximas", () => {
+  it("solo proyectos activos con la entrega pasada o en 7 días, por fecha", () => {
+    const p = (id: number, fecha_entrega: string | null, estado: "activo" | "en_pausa" = "activo") => ({ id, nombre: "P", color: "#000", estado, fecha_entrega, cliente_nombre: null });
+    const lista = [p(1, "2027-01-17"), p(2, "2027-01-18"), p(3, "2027-01-02"), p(4, "2027-01-10", "en_pausa"), p(5, null)];
+    expect(entregasProximas(lista, "2027-01-10").map((x) => x.id)).toEqual([3, 1]);
   });
 });

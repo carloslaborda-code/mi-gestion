@@ -43,7 +43,7 @@ pub fn carpeta(app: &AppHandle) -> Res<PathBuf> {
 }
 
 /// Pasa `origen` a `destino` y devuelve tamaño y huella de lo que ha pasado.
-fn volcar(mut origen: impl Read, mut destino: impl Write) -> io::Result<(u64, String)> {
+pub fn volcar(mut origen: impl Read, mut destino: impl Write) -> io::Result<(u64, String)> {
     let mut h = Sha256::new();
     let mut total = 0;
     let mut trozo = vec![0; 256 * 1024];

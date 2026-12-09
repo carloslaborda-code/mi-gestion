@@ -4,8 +4,9 @@ import { Sidebar } from "./Sidebar";
 import { BuscadorGlobal } from "../BuscadorGlobal";
 import { hayModalAbierto } from "../ui/Modal";
 import { emitirNuevo } from "../../lib/atajos";
-import { useAviso } from "../ui";
-import { copiaDiariaSiToca } from "../../features/ajustes/respaldoApi";
+import { mensajeError, useAviso } from "../ui";
+import { avisoOmitidos } from "../../features/ajustes/copias";
+import { copiaDiariaSiToca } from "../../features/ajustes/copiasApi";
 
 const UNA_HORA = 60 * 60 * 1000;
 
@@ -17,11 +18,16 @@ export function Layout() {
   useEffect(() => {
     let avisado = false;
     const comprobar = () =>
-      copiaDiariaSiToca().catch((e) => {
-        if (avisado) return;
-        avisado = true;
-        avisar(`No se pudo hacer la copia diaria: ${e instanceof Error ? e.message : String(e)}. Revísalo en Ajustes.`, "error");
-      });
+      copiaDiariaSiToca()
+        .then((c) => {
+          const aviso = c && avisoOmitidos(c.omitidos);
+          if (aviso) avisar(aviso, "error");
+        })
+        .catch((e) => {
+          if (avisado) return;
+          avisado = true;
+          avisar(`Copia diaria: ${mensajeError(e)}`, "error");
+        });
     comprobar();
     const t = window.setInterval(comprobar, UNA_HORA);
     return () => window.clearInterval(t);

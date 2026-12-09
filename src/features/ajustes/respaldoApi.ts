@@ -1,16 +1,14 @@
-/** Exportar e importar todo en JSON, y copias del archivo SQLite. */
+/** Exportar e importar los datos en JSON. Las copias con archivos están en `copiasApi.ts`. */
 import { invoke } from "@tauri-apps/api/core";
 import { appConfigDir, join } from "@tauri-apps/api/path";
 import { leerImagen } from "../../lib/archivos";
 import { getDb } from "../../lib/db";
-import { fechaHoraLocal, hoyISO } from "../../lib/format";
+import { fechaHoraLocal } from "../../lib/format";
+import { leerConfigCopias } from "./copiasApi";
 import {
-  COPIAS_A_CONSERVAR,
   crearRespaldo,
   guionImportacion,
-  nombreCopiaDiaria,
   revisarRespaldo,
-  tocaCopia,
   type Esquema,
   type Fila,
   type Respaldo,
@@ -76,41 +74,6 @@ export async function copiarBaseDatos(destino: string): Promise<void> {
 export async function importarDatos(revision: Revision): Promise<string> {
   const seguridad = await join(await appConfigDir(), "copias", `antes-de-importar-${fechaHoraLocal().replace(/[ :]/g, "-")}.db`);
   await copiarBaseDatos(seguridad);
-  await invoke("importar_respaldo", { sql: guionImportacion(revision.respaldo, await esquemaActual()) });
+  await invoke("importar_respaldo", { sql: guionImportacion(revision.respaldo, await esquemaActual(), { ...(await leerConfigCopias()) }) });
   return seguridad;
-}
-
-// ---------------------------------------------------------------- copia diaria
-
-export interface ConfigCopias {
-  carpeta_copias: string | null;
-  ultima_copia: string | null;
-}
-
-export async function leerConfigCopias(): Promise<ConfigCopias> {
-  const db = await getDb();
-  const [c] = await db.select<ConfigCopias[]>("SELECT carpeta_copias, ultima_copia FROM ajustes WHERE id = 1");
-  return c;
-}
-
-export async function guardarCarpetaCopias(carpeta: string | null): Promise<void> {
-  const db = await getDb();
-  await db.execute("UPDATE ajustes SET carpeta_copias = $1 WHERE id = 1", [carpeta]);
-}
-
-/** Hace la copia de hoy en la carpeta elegida y borra las más antiguas. Devuelve la ruta. */
-export async function hacerCopia(carpeta: string, hoy = hoyISO()): Promise<string> {
-  const destino = await join(carpeta, nombreCopiaDiaria(hoy));
-  await copiarBaseDatos(destino);
-  const db = await getDb();
-  await db.execute("UPDATE ajustes SET ultima_copia = $1 WHERE id = 1", [fechaHoraLocal()]);
-  await invoke("limpiar_copias", { carpeta, conservar: COPIAS_A_CONSERVAR });
-  return destino;
-}
-
-/** Si hay carpeta elegida y hoy aún no hay copia, la hace. Devuelve la ruta o null. */
-export async function copiaDiariaSiToca(hoy = hoyISO()): Promise<string | null> {
-  const c = await leerConfigCopias();
-  if (!tocaCopia(c.carpeta_copias, c.ultima_copia, hoy)) return null;
-  return hacerCopia(c.carpeta_copias!, hoy);
 }

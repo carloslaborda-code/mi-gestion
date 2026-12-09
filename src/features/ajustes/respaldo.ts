@@ -1,5 +1,5 @@
 /**
- * Copia de seguridad en JSON: formato, validación y guion de importación.
+ * Datos en JSON, sin archivos: formato, validación y guion de importación.
  * Lógica pura; la lectura y escritura están en `respaldoApi.ts`.
  *
  * Importar SUSTITUYE todos los datos. El guion se ejecuta en una sola
@@ -93,8 +93,10 @@ const ident = (nombre: string) => `"${nombre.replace(/"/g, '""')}"`;
  * foráneas se comprueban al final (defer_foreign_keys), así el orden no importa
  * y una copia incoherente hace fallar toda la transacción.
  * Solo usa nombres de tabla y columna del esquema actual (ya validados).
+ * `local` son los ajustes propios de este ordenador, que no se sustituyen: con los
+ * del JSON se podría dejar de cifrar las copias sin querer.
  */
-export function guionImportacion(respaldo: Respaldo, esquemaActual: Esquema): string {
+export function guionImportacion(respaldo: Respaldo, esquemaActual: Esquema, local: Fila = {}): string {
   const partes = ["PRAGMA defer_foreign_keys = ON;"];
   for (const tabla of Object.keys(esquemaActual)) partes.push(`DELETE FROM ${ident(tabla)};`);
   for (const [tabla, lista] of Object.entries(respaldo.tablas)) {
@@ -106,18 +108,7 @@ export function guionImportacion(respaldo: Respaldo, esquemaActual: Esquema): st
   }
   // Si la copia no trae ajustes, la fila única vuelve con los valores por defecto.
   if (!respaldo.tablas.ajustes?.length && esquemaActual.ajustes) partes.push("INSERT INTO ajustes (id) VALUES (1);");
+  const propios = Object.entries(local);
+  if (propios.length) partes.push(`UPDATE ajustes SET ${propios.map(([c, v]) => `${ident(c)} = ${literal(v)}`).join(", ")} WHERE id = 1;`);
   return partes.join("\n");
 }
-
-/** Nombre de archivo de la copia diaria: mi-gestion-2027-01-31.db */
-export function nombreCopiaDiaria(fecha: string): string {
-  return `mi-gestion-${fecha.slice(0, 10)}.db`;
-}
-
-/** ¿Toca hacer la copia diaria? */
-export function tocaCopia(carpeta: string | null, ultima: string | null, hoy: string): boolean {
-  return !!carpeta && (!ultima || ultima.slice(0, 10) < hoy);
-}
-
-/** Copias diarias que se conservan en la carpeta elegida. */
-export const COPIAS_A_CONSERVAR = 30;

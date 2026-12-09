@@ -2,19 +2,28 @@ import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { readFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
-import { DatabaseBackup, Download, FolderOpen, HardDriveDownload, Upload } from "lucide-react";
+import { DatabaseBackup, Download, FolderOpen, HardDriveDownload, Lock, LockOpen, Package, Upload } from "lucide-react";
 import { Button, Card, Modal, mensajeError, useAviso, useConfirmar } from "../../components/ui";
 import { formatFechaHora, hoyISO } from "../../lib/format";
-import { COPIAS_A_CONSERVAR, type Revision } from "./respaldo";
+import { formatBytes } from "../proyectos/logic";
+import { CifradoModal } from "./CifradoModal";
+import { COPIAS_A_CONSERVAR, avisoOmitidos, extensionCopia, nombreCopiaCompleta } from "./copias";
 import {
-  exportarDatos,
+  contarSinCifrar,
   guardarCarpetaCopias,
   hacerCopia,
-  importarDatos,
+  hacerCopiaCompleta,
+  hayContrasena,
   leerConfigCopias,
-  revisarArchivo,
+  medirCopias,
+  quitarCifrado,
+  retirarSinCifrar,
   type ConfigCopias,
-} from "./respaldoApi";
+  type CopiaHecha,
+} from "./copiasApi";
+import { RestaurarCopia } from "./RestaurarCopia";
+import type { Revision } from "./respaldo";
+import { exportarDatos, importarDatos, revisarArchivo } from "./respaldoApi";
 
 /** Nombres legibles de las tablas para el resumen de importación. */
 const NOMBRES: Record<string, string> = {
@@ -39,56 +48,134 @@ export function CopiasCard() {
   const avisar = useAviso();
   const confirmar = useConfirmar();
   const [config, setConfig] = useState<ConfigCopias | null>(null);
-  const [ocupado, setOcupado] = useState(false);
+  const [conClave, setConClave] = useState(true);
+  const [tamanos, setTamanos] = useState<{ siempre: number; proyectos: number } | null>(null);
+  const [trabajando, setTrabajando] = useState<string | null>(null);
+  const [cifrado, setCifrado] = useState(false);
   const [revision, setRevision] = useState<Revision | null>(null);
+  const ocupado = trabajando !== null;
 
-  const cargar = () =>
-    leerConfigCopias()
-      .then(setConfig)
-      .catch((e) => avisar(mensajeError(e), "error"));
+  const cargar = async () => {
+    try {
+      const c = await leerConfigCopias();
+      setConfig(c);
+      setConClave(!c.cifrar_copias || (await hayContrasena()));
+    } catch (e) {
+      avisar(mensajeError(e), "error");
+    }
+  };
   useEffect(() => {
     cargar();
+    medirCopias().then(setTamanos).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const trabajo = async (fn: () => Promise<void>) => {
-    setOcupado(true);
+  const trabajo = async (fn: () => Promise<void>, texto = "") => {
+    setTrabajando(texto);
     try {
       await fn();
     } catch (e) {
       avisar(mensajeError(e), "error");
     } finally {
-      setOcupado(false);
+      setTrabajando(null);
     }
   };
+
+  const ensenar = async (c: CopiaHecha) => {
+    setTrabajando(""); // ya está hecha
+    const aviso = avisoOmitidos(c.omitidos);
+    const mensaje = (
+      <>
+        <span className="break-all font-mono text-xs">{c.ruta}</span> ({formatBytes(c.bytes)})
+        {aviso && <span className="mt-2 block text-amber-700 dark:text-amber-300">{aviso}</span>}
+      </>
+    );
+    if (await confirmar({ titulo: "Copia hecha", mensaje, confirmar: "Mostrar en la carpeta", cancelar: "Cerrar" })) await revealItemInDir(c.ruta);
+  };
+
+  const HACIENDO = "Haciendo la copia…";
 
   const elegirCarpeta = () =>
     trabajo(async () => {
       const carpeta = await open({ directory: true, title: "Carpeta para las copias diarias (por ejemplo, en OneDrive)" });
       if (typeof carpeta !== "string") return;
+      // Primero la copia: si en esa carpeta no se puede escribir, se queda la de antes.
+      const hecha = await hacerCopia(carpeta);
       await guardarCarpetaCopias(carpeta);
-      await hacerCopia(carpeta);
-      avisar("Carpeta guardada y primera copia hecha");
+      const aviso = avisoOmitidos(hecha.omitidos);
+      avisar(aviso ?? "Carpeta guardada y primera copia hecha", aviso ? "error" : "ok");
       await cargar();
-    });
+    }, HACIENDO);
 
   const copiarAhora = () =>
     trabajo(async () => {
       if (!config?.carpeta_copias) return;
-      const ruta = await hacerCopia(config.carpeta_copias);
+      const hecha = await hacerCopia(config.carpeta_copias);
       await cargar();
-      if (await confirmar({ titulo: "Copia hecha", mensaje: ruta, confirmar: "Mostrar en la carpeta" })) await revealItemInDir(ruta);
-    });
+      await ensenar(hecha);
+    }, HACIENDO);
 
   const quitarCarpeta = async () => {
     const ok = await confirmar({
       titulo: "Desactivar copias diarias",
-      mensaje: "La app dejará de copiar la base de datos cada día. Las copias que ya hay en la carpeta no se borran.",
+      mensaje: "La app dejará de hacer la copia de cada día. Las copias que ya hay en la carpeta no se borran.",
       confirmar: "Desactivar",
     });
     if (ok) trabajo(async () => {
       await guardarCarpetaCopias(null);
       await cargar();
+    });
+  };
+
+  const copiaCompleta = () =>
+    trabajo(async () => {
+      const cifrar = !!config?.cifrar_copias;
+      const ruta = await save({
+        title: "Guardar copia completa",
+        defaultPath: nombreCopiaCompleta(hoyISO(), cifrar),
+        filters: [{ name: cifrar ? "Copia cifrada de Mi Gestión" : "Zip", extensions: [extensionCopia(cifrar)] }],
+      });
+      if (ruta) await ensenar(await hacerCopiaCompleta(ruta));
+    }, HACIENDO);
+
+  /** Tras poner contraseña: copia ya cifrada y, si el usuario quiere, fuera las que no lo están. */
+  const cifradoPuesto = () => {
+    setCifrado(false);
+    trabajo(async () => {
+      await cargar();
+      const carpeta = config?.carpeta_copias;
+      if (!carpeta) return avisar("Contraseña guardada");
+      const hecha = await hacerCopia(carpeta);
+      await cargar();
+      const aviso = avisoOmitidos(hecha.omitidos);
+      avisar(aviso ?? "Copia cifrada hecha", aviso ? "error" : "ok");
+      setTrabajando("");
+      const n = await contarSinCifrar(carpeta);
+      if (!n) return;
+      const ok = await confirmar({
+        titulo: "Copias sin cifrar",
+        mensaje: `En la carpeta ${n === 1 ? "queda 1 copia anterior" : `quedan ${n} copias anteriores`} sin cifrar. ¿La${n === 1 ? "" : "s"} envío a la Papelera? Si la carpeta está en OneDrive u otra nube, vacía también su papelera en la web.`,
+        confirmar: "Enviar a la Papelera",
+        cancelar: "Dejarlas",
+      });
+      if (ok) {
+        await retirarSinCifrar(carpeta);
+        avisar("Copias sin cifrar enviadas a la Papelera");
+      }
+    }, HACIENDO);
+  };
+
+  const dejarDeCifrar = async () => {
+    const ok = await confirmar({
+      titulo: "Dejar de cifrar",
+      mensaje: "Las próximas copias las podrá abrir cualquiera que tenga el archivo. Las cifradas que ya tienes siguen necesitando su contraseña: no la tires.",
+      confirmar: "Dejar de cifrar",
+      peligro: true,
+    });
+    if (ok) trabajo(async () => {
+      await quitarCifrado();
+      await cargar();
+      avisar("Las próximas copias irán sin cifrar");
     });
   };
 
@@ -134,14 +221,21 @@ export function CopiasCard() {
       <h2 className="mb-1 flex items-center gap-2 font-semibold">
         <DatabaseBackup className="h-4 w-4" /> Copias de seguridad
       </h2>
-      <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">Todo está en tu ordenador. Guarda copias fuera de él por si acaso.</p>
+      <p className="mb-4 text-sm text-zinc-500 dark:text-zinc-400">
+        Todo está en tu ordenador. Guarda copias fuera de él por si acaso.
+        {trabajando && (
+          <span role="status" className="ml-2 font-medium text-marca-600 dark:text-marca-300">
+            {trabajando}
+          </span>
+        )}
+      </p>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2">
         <section>
           <h3 className="mb-1 text-sm font-medium">Copia diaria automática</h3>
           <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">
-            Al abrir la app, una vez al día, copia la base de datos en la carpeta que elijas. Si la eliges dentro de OneDrive, la copia
-            queda también en la nube. Se conservan las últimas {COPIAS_A_CONSERVAR}.
+            Al abrir la app, una vez al día, guarda tus datos, documentos e imágenes{tamanos && tamanos.siempre > 0 && ` (${formatBytes(tamanos.siempre)} en archivos)`}{" "}
+            en la carpeta que elijas. Si está dentro de OneDrive, la copia queda también en la nube. Se conservan las {COPIAS_A_CONSERVAR} últimas. No incluye los archivos de los proyectos.
           </p>
           {config?.carpeta_copias ? (
             <>
@@ -169,14 +263,58 @@ export function CopiasCard() {
         </section>
 
         <section>
-          <h3 className="mb-1 text-sm font-medium">Exportar e importar (JSON)</h3>
+          <h3 className="mb-1 flex items-center gap-1.5 text-sm font-medium">
+            Cifrado con contraseña
+            {!!config?.cifrar_copias && conClave && (
+              <span className="inline-flex items-center gap-1 text-xs font-normal text-emerald-700 dark:text-emerald-400">
+                <Lock className="h-3 w-3" /> Activado
+              </span>
+            )}
+          </h3>
           <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">
-            Un único archivo con todos tus datos: clientes, tareas, presupuestos, facturas y ajustes. Sirve para pasarlos a otro
-            ordenador o guardar una copia legible.
+            Actívalo si guardas DNI, cuentas u otros papeles delicados, sobre todo si las copias van a la nube. Sin la contraseña no se pueden abrir ni
+            recuperar. Protege las copias, no los archivos que están en este ordenador ni la exportación JSON.
+          </p>
+          {!conClave && (
+            <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-500/10 dark:text-red-300">
+              Este ordenador no tiene la contraseña, así que no se están haciendo copias. Vuelve a ponerla.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button icono={Lock} onClick={() => setCifrado(true)} disabled={ocupado || !config}>
+              {!config?.cifrar_copias ? "Cifrar las copias…" : conClave ? "Cambiar contraseña…" : "Poner contraseña…"}
+            </Button>
+            {!!config?.cifrar_copias && (
+              <Button variante="fantasma" icono={LockOpen} onClick={dejarDeCifrar} disabled={ocupado}>
+                Dejar de cifrar
+              </Button>
+            )}
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-1 text-sm font-medium">Copia completa y restaurar</h3>
+          <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">
+            La copia completa añade las carpetas de proyecto que creó la app{tamanos && tamanos.proyectos > 0 && ` (${formatBytes(tamanos.proyectos)})`}. Las
+            carpetas vinculadas no van en ninguna copia: cópialas tú. Restaurar comprueba la copia entera antes de cambiar nada.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button icono={Package} onClick={copiaCompleta} disabled={ocupado || !config}>
+              Hacer copia completa…
+            </Button>
+            <RestaurarCopia disabled={ocupado} />
+          </div>
+        </section>
+
+        <section>
+          <h3 className="mb-1 text-sm font-medium">Exportar e importar datos (JSON)</h3>
+          <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">
+            Un archivo legible con los datos: clientes, tareas, presupuestos, facturas, ajustes y las fichas de proyectos y documentos. No lleva los
+            archivos ni va cifrado.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button icono={Download} onClick={exportar} disabled={ocupado}>
-              Exportar todo
+              Exportar datos
             </Button>
             <Button icono={Upload} onClick={elegirImportacion} disabled={ocupado}>
               Importar…
@@ -184,6 +322,8 @@ export function CopiasCard() {
           </div>
         </section>
       </div>
+
+      {cifrado && <CifradoModal cambiar={!!config?.cifrar_copias} onCerrar={() => setCifrado(false)} onHecho={cifradoPuesto} />}
 
       <Modal
         abierto={revision !== null}

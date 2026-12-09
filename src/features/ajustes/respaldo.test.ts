@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { crearDbPrueba, type DbPrueba } from "../../test/dbPrueba";
-import { guionImportacion, literal, nombreCopiaDiaria, revisarRespaldo, tocaCopia, type Respaldo } from "./respaldo";
+import { guionImportacion, literal, revisarRespaldo, type Respaldo } from "./respaldo";
 
 let db: DbPrueba;
 const llamadas: { cmd: string; args: Record<string, unknown> }[] = [];
@@ -24,11 +24,11 @@ vi.mock("@tauri-apps/api/core", () => ({
         throw e;
       }
     }
-    return cmd === "limpiar_copias" ? 0 : undefined;
   },
 }));
 
 const api = await import("./respaldoApi");
+const { leerConfigCopias } = await import("./copiasApi");
 const clientes = await import("../clientes/api");
 const presupuestos = await import("../presupuestos/api");
 const facturas = await import("../facturas/api");
@@ -70,14 +70,6 @@ describe("lógica del respaldo", () => {
     expect(g).toContain('DELETE FROM "ajustes";');
     expect(g).toContain(`INSERT INTO "clientes" ("id", "nombre_negocio") VALUES (1, 'Bar d''Ana');`);
     expect(g).toContain("INSERT INTO ajustes (id) VALUES (1);");
-  });
-
-  it("copia diaria: nombre y cuándo toca", () => {
-    expect(nombreCopiaDiaria("2027-01-31")).toBe("mi-gestion-2027-01-31.db");
-    expect(tocaCopia(null, null, "2027-01-31")).toBe(false);
-    expect(tocaCopia("C:/OneDrive", null, "2027-01-31")).toBe(true);
-    expect(tocaCopia("C:/OneDrive", "2027-01-31 09:00", "2027-01-31")).toBe(false);
-    expect(tocaCopia("C:/OneDrive", "2027-01-30 23:59", "2027-01-31")).toBe(true);
   });
 });
 
@@ -126,12 +118,13 @@ describe("exportar e importar (SQLite real en memoria)", () => {
     expect((await api.exportarDatos("x")).tablas).toEqual(antes);
   });
 
-  it("la copia diaria se hace una vez al día y limpia las antiguas", async () => {
-    expect(await api.copiaDiariaSiToca("2027-01-31")).toBeNull(); // sin carpeta
-    await api.guardarCarpetaCopias("D:/OneDrive/Copias");
-    expect(await api.copiaDiariaSiToca("2027-01-31")).toBe("D:/OneDrive/Copias/mi-gestion-2027-01-31.db");
-    expect(llamadas.map((l) => l.cmd)).toEqual(["copiar_base_datos", "limpiar_copias"]);
-    expect(llamadas[1].args).toEqual({ carpeta: "D:/OneDrive/Copias", conservar: 30 });
-    expect((await api.leerConfigCopias()).ultima_copia).toBeTruthy();
+  it("no cambia la configuración de copias de este ordenador", async () => {
+    const copia = JSON.parse(JSON.stringify(await api.exportarDatos("x"))); // sin cifrar y sin carpeta
+    await db.execute("UPDATE ajustes SET carpeta_copias = 'D:/O''Brien', cifrar_copias = 1 WHERE id = 1");
+    await api.importarDatos(await api.revisarArchivo(JSON.stringify(copia)));
+    expect(await leerConfigCopias()).toEqual({ carpeta_copias: "D:/O'Brien", ultima_copia: null, cifrar_copias: 1 });
+    delete copia.tablas.ajustes;
+    await api.importarDatos(await api.revisarArchivo(JSON.stringify(copia)));
+    expect((await leerConfigCopias()).cifrar_copias).toBe(1);
   });
 });

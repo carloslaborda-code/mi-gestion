@@ -242,7 +242,11 @@ export function FichaProyectoPage() {
                   <p className="text-sm">{carpeta.modo === "app" ? "Dentro de los datos de la app." : "Vinculada: la app trabaja sobre tus archivos originales."}</p>
                   <p className="mt-1 break-all font-mono text-xs text-zinc-500">{carpeta.ruta}</p>
                   {falta && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{falta}</p>}
-                  <p className="mb-3 mt-2 text-xs text-zinc-500">La copia diaria no incluye los archivos de los proyectos.</p>
+                  <p className="mb-3 mt-2 text-xs text-zinc-500">
+                    {carpeta.modo === "app"
+                      ? "Sus archivos solo van en la copia completa, que se hace a mano en Ajustes."
+                      : "Sus archivos no van en ninguna copia de la app: cópialos tú."}
+                  </p>
                 </>
               ) : (
                 <p className="mb-3 text-sm text-zinc-500">Este proyecto aún no tiene carpeta.</p>

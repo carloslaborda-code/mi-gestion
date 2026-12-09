@@ -1,3 +1,6 @@
+mod cifrado;
+mod contrasena;
+mod copias;
 mod documentos;
 mod proyectos;
 mod respaldo;
@@ -62,6 +65,12 @@ fn migraciones() -> Vec<Migration> {
             sql: include_str!("../migrations/0008_documentos.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 9,
+            description: "copias",
+            sql: include_str!("../migrations/0009_copias.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -76,10 +85,24 @@ pub fn run() {
                 .add_migrations(DB_URL, migraciones())
                 .build(),
         )
+        .setup(|app| {
+            copias::al_arrancar(app.handle());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             respaldo::copiar_base_datos,
             respaldo::importar_respaldo,
-            respaldo::limpiar_copias,
+            copias::crear_copia,
+            copias::revisar_copia,
+            copias::descartar_copia,
+            copias::restaurar_copia,
+            copias::limpiar_copias,
+            copias::contar_copias_sin_cifrar,
+            copias::retirar_copias_sin_cifrar,
+            copias::medir_copias,
+            contrasena::hay_contrasena_copias,
+            contrasena::guardar_contrasena_copias,
+            contrasena::borrar_contrasena_copias,
             proyectos::crear_carpeta_proyecto,
             proyectos::vincular_carpeta,
             proyectos::desvincular_carpeta,

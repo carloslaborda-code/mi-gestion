@@ -35,6 +35,26 @@ dunce = "1.0.5"
 sha2 = "0.11.3"
 # Ya la usa tauri-plugin-sql; aquí solo para importar copias dentro de una transacción.
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite", "runtime-tokio"] }
+# Copias de seguridad: zip, y cifrado opcional con contraseña.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+aes-gcm = { version = "0.11.1", features = ["zeroize"] }
+argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "zeroize"] }
+zeroize = "1.9.2"
+getrandom = "0.4"
+# Guarda la contraseña de las copias en el Administrador de credenciales de Windows.
+keyring-core = "1.1.0"
+windows-native-keyring-store = { version = "1.1.0", default-features = false }
+
+# Sin optimizar, cifrar y comprobar huellas es decenas de veces más lento en desarrollo.
+[profile.dev.package]
+aes = { opt-level = 3 }
+aes-gcm = { opt-level = 3 }
+argon2 = { opt-level = 3 }
+blake2 = { opt-level = 3 }
+ghash = { opt-level = 3 }
+polyval = { opt-level = 3 }
+sha2 = { opt-level = 3 }
+zlib-rs = { opt-level = 3 }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

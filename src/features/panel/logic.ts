@@ -3,8 +3,9 @@ import { ESTADOS_CLIENTE, TIPOS_INTERACCION, etiqueta, type EstadoCliente } from
 import { diasSemana, finSemana, inicioSemana, limitesMes, mesDe, nombreMes, sumarMeses } from "../../lib/fechas";
 import { formatEuros, formatFecha, sumarDias } from "../../lib/format";
 import type { Cliente } from "../clientes/types";
+import { avisoEntrega } from "../proyectos/logic";
 import type { Tarea } from "../tareas/types";
-import type { DatosPanel, FacturaPanel, InteraccionPanel, Objetivos, RecurrentePanel } from "./types";
+import type { DatosPanel, FacturaPanel, InteraccionPanel, Objetivos, ProyectoPanel, RecurrentePanel } from "./types";
 
 // ---------------------------------------------------------------- periodos
 
@@ -173,6 +174,11 @@ export function tareasDeHoy(tareas: Tarea[], hoy: string): Tarea[] {
   return tareas
     .filter((t) => t.estado !== "hecha" && t.proyecto_estado !== "terminado" && t.fecha_limite && t.fecha_limite <= hoy)
     .sort((a, b) => a.fecha_limite!.localeCompare(b.fecha_limite!) || a.orden - b.orden);
+}
+
+/** Proyectos activos que se entregan en 7 días o con la entrega pasada. */
+export function entregasProximas(proyectos: ProyectoPanel[], hoy: string): ProyectoPanel[] {
+  return proyectos.filter((p) => avisoEntrega(p, hoy)).sort((a, b) => a.fecha_entrega!.localeCompare(b.fecha_entrega!));
 }
 
 export const DIAS_VENCIMIENTO = 30;

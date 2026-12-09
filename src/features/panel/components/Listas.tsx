@@ -7,7 +7,7 @@ import type { Cliente } from "../../clientes/types";
 import { CasillaHecha, ProyectoTag } from "../../tareas/components/comun";
 import type { Tarea } from "../../tareas/types";
 import type { Cobro } from "../logic";
-import type { DocumentoPanel } from "../types";
+import type { DocumentoPanel, ProyectoPanel } from "../types";
 
 function Lista({ titulo, total, enlace, children }: { titulo: string; total: number; enlace?: { a: string; texto: string }; children: ReactNode }) {
   return (
@@ -134,6 +134,29 @@ export function CobrosLista({ cobros }: { cobros: Cobro[] }) {
           </p>
         </>
       )}
+    </Lista>
+  );
+}
+
+export function EntregasLista({ proyectos, hoy }: { proyectos: ProyectoPanel[]; hoy: string }) {
+  return (
+    <Lista titulo="Entregas de proyectos" total={proyectos.length} enlace={{ a: "/proyectos", texto: "Proyectos" }}>
+      {proyectos.map((p) => {
+        const pasada = p.fecha_entrega! < hoy;
+        return (
+          <Link key={p.id} to={"/proyectos/" + p.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm">{p.nombre}</p>
+              {p.cliente_nombre && <p className="truncate text-xs text-zinc-500">{p.cliente_nombre}</p>}
+            </div>
+            <span className={"whitespace-nowrap text-xs font-medium " + (pasada ? "text-red-600 dark:text-red-400" : "text-amber-600 dark:text-amber-400")}>
+              {pasada ? "pasada · " : ""}
+              {p.fecha_entrega === hoy ? "hoy" : formatFecha(p.fecha_entrega)}
+            </span>
+          </Link>
+        );
+      })}
     </Lista>
   );
 }

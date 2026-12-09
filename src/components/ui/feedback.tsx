@@ -13,6 +13,7 @@ interface OpcionesConfirmar {
   titulo: string;
   mensaje: ReactNode;
   confirmar?: string;
+  cancelar?: string;
   peligro?: boolean;
 }
 
@@ -61,7 +62,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           ancho="sm"
           pie={
             <>
-              <Button onClick={() => responder(false)}>Cancelar</Button>
+              <Button onClick={() => responder(false)}>{pregunta?.cancelar ?? "Cancelar"}</Button>
               <Button variante={pregunta?.peligro ? "peligro" : "primario"} onClick={() => responder(true)} autoFocus>
                 {pregunta?.confirmar ?? "Aceptar"}
               </Button>

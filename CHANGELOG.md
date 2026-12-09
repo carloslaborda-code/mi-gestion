@@ -13,9 +13,13 @@
 - **Documentos:** guarda contratos, impuestos, seguros y otros papeles por categorías que puedes editar, con etiquetas, notas, cliente y proyecto. Miniaturas y vista previa de PDF e imágenes, buscador, filtros y aviso si el archivo ya estaba guardado.
 - **Caducidades:** el Panel avisa de los documentos caducados o que caducan en los próximos 30 días. El aviso se puede quitar en cada documento.
 - `Ctrl+K` encuentra también proyectos, documentos y archivos.
-- Los archivos de los proyectos y los documentos no van en la copia diaria ni en la exportación JSON, que solo llevan sus fichas.
+- **Copias de seguridad con archivos:** la copia diaria es ahora un `.zip` con los datos, los documentos y las imágenes, y se conservan las 10 últimas (antes, 30 de solo datos; las `.db` antiguas cuentan y se van borrando). La copia completa, que se hace a mano, añade los archivos de los proyectos. Las carpetas vinculadas no van en ninguna copia.
+- **Cifrado opcional** de las copias con contraseña (AES-256-GCM y Argon2id). Windows guarda la contraseña para que la copia diaria funcione sola. Si se pierde, las copias cifradas no se pueden recuperar.
+- **Restaurar desde la app:** comprueba la copia entera antes de cambiar nada, guarda antes lo que tienes y, si algo falla, lo deja como estaba. También abre las copias `.db` de la versión 1.0.
+- **Entregas en el Panel:** proyectos activos que se entregan en 7 días o con la entrega pasada.
+- La exportación JSON sigue llevando solo los datos y las fichas, sin archivos. Importarla ya no cambia la configuración de copias del ordenador.
 - **Colores de marca** en Ajustes → Tus datos.
-- El logo se guarda con más resolución y en un archivo aparte (`archivos/recursos/`). La exportación JSON lo incluye; la copia diaria, todavía no. Las imágenes de plantillas y portadas aún no van en ninguna de las dos.
+- El logo se guarda con más resolución y en un archivo aparte (`archivos/recursos/`). La exportación JSON también lo incluye.
 - Arreglado: los filtros de Clientes ocupaban una línea cada uno y los avisos largos se salían de su recuadro.
 - Arreglado: doble barra de desplazamiento en Ajustes y columna «Concepto» demasiado estrecha en el editor de presupuestos.
 

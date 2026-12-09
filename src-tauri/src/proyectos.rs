@@ -59,16 +59,20 @@ pub struct Copia {
 
 // ---------------------------------------------------------------- rutas
 
+/// Nombres que Windows reserva para dispositivos, con o sin extensión.
+pub fn es_reservado(nombre: &str) -> bool {
+    let base = nombre.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
+    matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (base.len() == 4 && (base.starts_with("COM") || base.starts_with("LPT")) && base.ends_with(|c: char| c.is_ascii_digit()))
+}
+
 /// ¿Vale como nombre de archivo o carpeta en Windows?
 pub fn comprobar_nombre(nombre: &str) -> Res<()> {
-    let base = nombre.split('.').next().unwrap_or("").trim_end().to_ascii_uppercase();
-    let reservado = matches!(base.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (base.len() == 4 && (base.starts_with("COM") || base.starts_with("LPT")) && base.ends_with(|c: char| c.is_ascii_digit()));
     let malo = nombre.is_empty()
         || nombre.starts_with(' ')
         || nombre.ends_with(['.', ' '])
         || nombre.chars().any(|c| c.is_control() || r#"\/:*?"<>|"#.contains(c));
-    if malo || reservado {
+    if malo || es_reservado(nombre) {
         return Err(format!("«{nombre}» no vale como nombre. No uses \\ / : * ? \" < > | ni acabes en punto o espacio."));
     }
     if nombre.encode_utf16().count() > 200 {
@@ -164,7 +168,7 @@ pub fn milisegundos(m: &fs::Metadata) -> Option<u64> {
 }
 
 /// Archivos del sistema que el Explorador tampoco enseña.
-fn es_de_sistema(nombre: &str) -> bool {
+pub fn es_de_sistema(nombre: &str) -> bool {
     ["desktop.ini", "thumbs.db", ".ds_store"].contains(&nombre.to_lowercase().as_str())
 }
 

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CalendarClock, Files, LayoutGrid, List, Lock, Search, Settings2, Upload, type LucideIcon } from "lucide-react";
 import { Button, Card, Input, PageHeader, Select, mensajeError, useAviso } from "../../components/ui";
 import { useAtajoNuevo } from "../../lib/atajos";
 import { formatFecha, hoyISO } from "../../lib/format";
 import { useSoltarArchivos } from "../../lib/soltar";
+import { notaCopias as textoCopias } from "../ajustes/copias";
+import { leerConfigCopias } from "../ajustes/copiasApi";
 import { Etiquetas, IconoArchivo } from "../proyectos/components/comun";
 import { formatBytes, leerLista } from "../proyectos/logic";
 import { leerCategorias, listarDocumentos } from "./api";
@@ -31,6 +33,7 @@ export function DocumentosPage() {
   const [subir, setSubir] = useState<string[] | null>(null);
   const [editarCategorias, setEditarCategorias] = useState(false);
   const [sobre, setSobre] = useState(false);
+  const [notaCopias, setNotaCopias] = useState("");
   const caducan = params.get("ver") === "caducan";
   const hoy = hoyISO();
 
@@ -46,6 +49,11 @@ export function DocumentosPage() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+  useEffect(() => {
+    leerConfigCopias()
+      .then((c) => setNotaCopias(textoCopias(c)))
+      .catch(() => {});
+  }, []);
 
   const setFiltros = (c: Partial<FiltrosDocumento>) => setFiltrosState((f) => (filtrosMemoria = { ...f, ...c }));
   const setVista = (v: Vista) => {
@@ -251,8 +259,11 @@ export function DocumentosPage() {
           <p className="mt-5 flex gap-2 text-xs text-zinc-500">
             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
-              Tus documentos no salen de este ordenador, pero se guardan sin cifrar: quien use tu sesión de Windows puede abrirlos. Todavía no van en la
-              copia diaria, así que conserva los originales.
+              Tus documentos solo salen de este ordenador en las copias que tú configures. Aquí se guardan sin cifrar: quien use tu sesión de Windows
+              puede abrirlos. {notaCopias}{" "}
+              <Link to="/ajustes" className="text-marca-600 hover:underline dark:text-marca-300">
+                Ajustes → Copias de seguridad
+              </Link>
             </span>
           </p>
         </div>

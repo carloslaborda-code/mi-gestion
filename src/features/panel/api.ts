@@ -2,7 +2,7 @@
 import { getDb } from "../../lib/db";
 import { listarClientes } from "../clientes/api";
 import { listarTareas } from "../tareas/api";
-import type { DatosPanel, DocumentoPanel, FacturaPanel, InteraccionPanel, Objetivos, PresupuestoPanel, RecurrentePanel } from "./types";
+import type { DatosPanel, DocumentoPanel, FacturaPanel, InteraccionPanel, Objetivos, PresupuestoPanel, ProyectoPanel, RecurrentePanel } from "./types";
 
 export async function leerObjetivos(): Promise<Objetivos> {
   const db = await getDb();
@@ -31,7 +31,7 @@ export async function guardarObjetivos(o: Objetivos): Promise<void> {
 
 export async function datosPanel(): Promise<DatosPanel> {
   const db = await getDb();
-  const [objetivos, clientes, interacciones, presupuestos, facturas, recurrentes, tareas, documentos] = await Promise.all([
+  const [objetivos, clientes, interacciones, presupuestos, facturas, recurrentes, tareas, documentos, proyectos] = await Promise.all([
     leerObjetivos(),
     listarClientes(),
     db.select<InteraccionPanel[]>(
@@ -46,6 +46,10 @@ export async function datosPanel(): Promise<DatosPanel> {
     db.select<RecurrentePanel[]>("SELECT importe_mensual_cent, activo, fecha_inicio, fecha_fin FROM recurrentes"),
     listarTareas(),
     db.select<DocumentoPanel[]>("SELECT id, titulo, categoria, fecha_caducidad, avisar_caducidad FROM documentos WHERE fecha_caducidad IS NOT NULL"),
+    db.select<ProyectoPanel[]>(
+      `SELECT p.id, p.nombre, p.color, p.estado, p.fecha_entrega, c.nombre_negocio AS cliente_nombre
+       FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id WHERE p.fecha_entrega IS NOT NULL`,
+    ),
   ]);
-  return { objetivos, clientes, interacciones, presupuestos, facturas, recurrentes, tareas, documentos };
+  return { objetivos, clientes, interacciones, presupuestos, facturas, recurrentes, tareas, documentos, proyectos };
 }

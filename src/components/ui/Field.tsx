@@ -7,7 +7,7 @@ const BORDE_ERROR = "border-red-500 dark:border-red-500";
 
 function clases(error: boolean | undefined, extra = "") {
   // Un ancho propio sustituye al completo: juntos ganaría `w-full`.
-  return `${/(^|s)!?w-/.test(extra) ? "" : "w-full "}${BASE} ${error ? BORDE_ERROR : BORDE_OK} ${extra}`;
+  return `${/(^|\s)!?w-/.test(extra) ? "" : "w-full "}${BASE} ${error ? BORDE_ERROR : BORDE_OK} ${extra}`;
 }
 
 export function Field({
